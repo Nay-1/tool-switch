@@ -119,7 +119,6 @@ window.__ModuleLoader__.load({
       presetChat: '对话',
       runtimeLabel: '宿主运行时',
       presetSourceLabel: '预设「{id}」内注册',
-      trailingDisabledLabel: '{count} 个工具已禁用',
       savedLocallyHint: '开关状态按工具名称持久保存，重启后仍然保留；停用本插件即可恢复所有工具。',
       otherSourcesLabel: '其他来源',
     }
@@ -233,7 +232,6 @@ window.__ModuleLoader__.load({
       presetChat: 'Chat',
       runtimeLabel: 'Host runtime',
       presetSourceLabel: 'Registered in preset "{id}"',
-      trailingDisabledLabel: '{count} tools disabled',
       savedLocallyHint: 'Toggle choices persist per tool name across restarts. Disable this plugin to restore every tool.',
       otherSourcesLabel: 'Other sources',
     }
@@ -1558,21 +1556,6 @@ color: var(--dsw-alias-label-secondary);
           h('p', { className: 'ts-footHint' }, t('savedLocallyHint')))))
     }
 
-    function SidebarTrailingBadge({ wide }) {
-      const store = shared.store
-      const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
-      const localeTick = useSyncExternalStore(shared.subscribeLocale, shared.localeRevision)
-      void localeTick
-      const disabled = snap.data?.stats?.disabled || 0
-      if (!disabled) return null
-      if (!wide) {
-        return h('span', { style: { display: 'inline-flex', alignItems: 'center', position: 'relative' } },
-          h('span', { style: { display: 'block', width: 6, height: 6, borderRadius: '50%', background: 'var(--dsw-alias-state-business-primary)' } }),
-          h('span', { style: SR_ONLY_STYLE }, shared.t('trailingDisabledLabel', { count: disabled })))
-      }
-      return h('span', { style: { fontSize: 12, lineHeight: '18px', color: 'var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))', fontVariantNumeric: 'tabular-nums' } }, String(disabled))
-    }
-
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
@@ -1591,7 +1574,6 @@ color: var(--dsw-alias-label-secondary);
 
           yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID, locale: NS }, ToolSwitchPanel))
           yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 15, locale: NS, label: () => ctx.locale.bind(NS)('panel') }, PanelGlyph))
-          yield ctx.slots.inject('sidebar.panellist.trailing', () => ctx.slots.register({ name: 'sidebar.panellist.trailing', id: PANEL_ID, order: 15, label: () => ctx.locale.bind(NS)('panel') }, SidebarTrailingBadge))
 
           const timer = setInterval(() => { if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return; store.refresh({ silent: true }) }, 5000)
           yield () => clearInterval(timer)

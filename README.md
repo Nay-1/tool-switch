@@ -4,7 +4,7 @@
 
 ## 功能
 
-- **侧边栏原生入口**：注册在 `sidebar.panellist` 和 `main` slot，与「插件」等内置面板并列；侧边栏行尾显示当前已禁用工具数量角标。
+- **侧边栏原生入口**：注册在 `sidebar.panellist` 和 `main` slot，与「插件」等内置面板并列。
 - **来源标注**：每个工具标明来源类型与名称——
   - `MCP`：MCP 服务器名称（从 `mcp__<server>__<tool>` 精确解析，并结合注册来源包）。
   - 官方内置 / 第三方插件：具体 npm 包名与 Loader 插件入口 id（`entryId`）。插件加载后新注册的工具通过 `ToolsService#register` 的调用方 Context 精确追踪到所属 fiber 的 Loader Entry 与 Agent Preset；插件安装前已注册的工具通过作用域内模块源码匹配回填来源。
