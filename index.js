@@ -37,6 +37,7 @@ const TEAM_TOOL_NAMES = new Set(['team_task_create', 'team_task_list', 'team_tas
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const safeString = (v) => (typeof v === 'string' && v !== '' ? v : undefined)
+const entryIdOf = (entry) => safeString(entry?.id) || safeString(entry?.options?.id)
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const dshHomeDir = () => (process.env.DSH_HOME?.trim() || path.join(homedir(), '.dsh'))
 
@@ -282,14 +283,14 @@ export async function apply(ctx) {
     const base = { presetId, scoped: scopeKeyOf(callerCtx) !== undefined }
     const mcpServer = mcpServerFromToolName(toolName)
     if (mcpServer) {
-      return { kind: 'mcp', mcpServer, packageName: entry ? normalizePackageName(entry.options?.name) : undefined, entryId: entry ? safeString(entry.id) || safeString(entry.options?.id) : undefined, ...base }
+      return { kind: 'mcp', mcpServer, packageName: entry ? normalizePackageName(entry.options?.name) : undefined, entryId: entry ? entryIdOf(entry) : undefined, ...base }
     }
     if (entry) {
       const pkg = normalizePackageName(entry.options?.name)
       return {
         kind: pkg?.startsWith('@deepseek-ai/') ? 'builtin' : pkg ? 'plugin' : 'runtime',
         packageName: pkg || safeString(entry.options?.name),
-        entryId: safeString(entry.id) || safeString(entry.options?.id),
+        entryId: entryIdOf(entry),
         ...base,
       }
     }
@@ -335,7 +336,7 @@ export async function apply(ctx) {
         for (const entry of entries) {
           if (!entry || entry.options?.group) continue
           const p = normalizePackageName(entry.options?.name)
-          if (p && !entryIdByPkgCache.has(p)) entryIdByPkgCache.set(p, safeString(entry.id) || safeString(entry.options?.id))
+          if (p && !entryIdByPkgCache.has(p)) entryIdByPkgCache.set(p, entryIdOf(entry))
         }
       }
       return entryIdByPkgCache.get(pkgName)
@@ -638,7 +639,7 @@ export async function apply(ctx) {
     return 0
   }
 
-  const entryObj = (kind, pkgName, entry) => ({ kind: pkgName.startsWith('@deepseek-ai/') ? 'builtin' : 'plugin', packageName: pkgName, ...(entry ? { entryId: safeString(entry.id) || safeString(entry.options?.id) } : {}) })
+  const entryObj = (pkgName, entry) => ({ kind: pkgName.startsWith('@deepseek-ai/') ? 'builtin' : 'plugin', packageName: pkgName, ...(entry ? { entryId: entryIdOf(entry) } : {}) })
 
   async function backfillOrigin(toolName, candidateEntries, loadCacheUrls) {
     if (backfillMemo.has(toolName)) return backfillMemo.get(toolName) || undefined
@@ -655,10 +656,10 @@ export async function apply(ctx) {
       const matches = active.filter(e => catalogPkgs.has(normalizePackageName(e.options?.name)))
       if (matches.length) {
         matches.sort((a, b) => presetCountOf(normalizePackageName(b.options?.name)) - presetCountOf(normalizePackageName(a.options?.name)))
-        return entryObj(null, normalizePackageName(matches[0].options?.name), matches[0])
+        return entryObj(normalizePackageName(matches[0].options?.name), matches[0])
       }
       const pkg = [...catalogPkgs].sort((a, b) => (presetCountOf(b) - presetCountOf(a)) || (a.length - b.length))[0]
-      return entryObj(null, pkg)
+      return entryObj(pkg)
     }
 
     for (const entry of active) {
@@ -667,7 +668,7 @@ export async function apply(ctx) {
         if (pkg) {
           const rootDir = resolveEntryRootDir(entry, loadCacheUrls)
           const meta = await packageMeta(rootDir ? findPackageRoot(rootDir, undefined, 5) || rootDir : undefined, pkg)
-          return { ...entryObj(null, pkg, entry), pluginTitle: meta.pluginTitle }
+          return { ...entryObj(pkg, entry), pluginTitle: meta.pluginTitle }
         }
       }
     }
@@ -691,7 +692,7 @@ export async function apply(ctx) {
     }
     if (best) {
       const pkg = best.info.meta.packageName || best.info.pkgName
-      return { kind: (pkg || '').startsWith('@deepseek-ai/') ? 'builtin' : 'plugin', packageName: pkg, entryId: safeString(best.entry.id) || safeString(best.entry.options?.id), pluginTitle: best.info.meta.pluginTitle }
+      return { kind: (pkg || '').startsWith('@deepseek-ai/') ? 'builtin' : 'plugin', packageName: pkg, entryId: entryIdOf(best.entry), pluginTitle: best.info.meta.pluginTitle }
     }
     return undefined
   }
@@ -753,7 +754,7 @@ export async function apply(ctx) {
   }
 
   async function computeSnapshot() {
-    const agentPresets = refreshPresetMaps(true)
+    const agentPresets = refreshPresetMaps()
     const agentsSvc = getRawService(ctx, 'agents')
     const loader = getRawService(ctx, 'loader')
     const rootEntries = collectEntries(loader)
@@ -808,7 +809,7 @@ export async function apply(ctx) {
         let lease
         try {
           lease = await agentPresets.acquireScope(preset.id)
-          refreshPresetMaps(true)
+          refreshPresetMaps()
           const scopeKey = lease.key
           const gen = presetGenByKey.get(scopeKey) || (agentPresets.generations instanceof Map ? agentPresets.generations.get(scopeKey) : undefined)
           const pTreeEntries = collectEntries(gen?.mount?.tree)
@@ -1021,7 +1022,7 @@ export async function apply(ctx) {
       const url = new URL(request.url)
       const revParam = url.searchParams.get('rev')
       const snap = await getSnapshot(url.searchParams.get('refresh') === '1')
-      if (revParam !== null && Number(revParam) === snap.revision) return json(200, { ok: true, unchanged: true, revision: snap.revision, data: snap.data })
+      if (revParam !== null && Number(revParam) === snap.revision) return json(200, { ok: true, unchanged: true, revision: snap.revision })
       return json(200, { ok: true, ...snap })
     })
 

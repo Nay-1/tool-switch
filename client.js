@@ -1037,7 +1037,7 @@ color: var(--dsw-alias-label-secondary);
       }
 
       async function refresh(opts = {}) {
-        if (inflightRefresh) return inflightRefresh
+        if (inflightRefresh) return opts.force ? inflightRefresh.then(() => refresh(opts)) : inflightRefresh
         const silent = opts.silent === true, force = opts.force === true
         if (!silent) setState({ status: state.data ? 'ready' : 'loading' })
         const startSeq = mutationSeq
@@ -1062,9 +1062,7 @@ color: var(--dsw-alias-label-secondary);
       function mutate(path, payload, snapshotNames, isBulk) {
         const names = snapshotNames()
         const desired = payload.resetAll === true ? true : payload.enabled
-        const nextCounts = new Map(pendingCounts)
-        for (const n of names) { nextCounts.set(n, (nextCounts.get(n) || 0) + 1); pendingDesired.set(n, desired) }
-        for (const [k, v] of nextCounts) pendingCounts.set(k, v)
+        for (const n of names) { pendingCounts.set(n, (pendingCounts.get(n) || 0) + 1); pendingDesired.set(n, desired) }
         // Optimistic UI applies immediately on click, before earlier queued requests finish.
         setState({ pendingNames: new Set(pendingCounts.keys()), busyBulk: isBulk ? true : state.busyBulk, data: overlayPending(state.data) })
 
@@ -1221,6 +1219,12 @@ color: var(--dsw-alias-label-secondary);
 
       useEffect(() => { setKeepVisible(new Set()) }, [statusFilter, query])
       useEffect(() => { if (snap.status === 'idle') store.refresh() }, [store, snap.status])
+      // Poll for updates only while the panel is mounted; skip while the tab is hidden.
+      useEffect(() => {
+        store.refresh({ silent: true })
+        const timer = setInterval(() => { if (typeof document === 'undefined' || document.visibilityState === 'hidden') return; store.refresh({ silent: true }) }, 5000)
+        return () => clearInterval(timer)
+      }, [store])
       useEffect(() => {
         if (sourceFilter !== 'all' && snap.data && !snap.data.sources.some(s => s.key === sourceFilter)) setSourceFilter('all')
       }, [snap.data, sourceFilter])
@@ -1574,10 +1578,6 @@ color: var(--dsw-alias-label-secondary);
 
           yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID, locale: NS }, ToolSwitchPanel))
           yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 15, locale: NS, label: () => ctx.locale.bind(NS)('panel') }, PanelGlyph))
-
-          const timer = setInterval(() => { if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return; store.refresh({ silent: true }) }, 5000)
-          yield () => clearInterval(timer)
-          store.refresh({ silent: true })
         }, 'tool-switch: client registrations')
       },
     }

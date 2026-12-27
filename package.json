@@ -1,6 +1,6 @@
 {
   "name": "@local/tool-switch",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Sidebar tool switchboard with source attribution, categories, and per-tool enable/disable toggles.",
   "type": "module",
