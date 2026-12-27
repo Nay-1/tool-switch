@@ -254,10 +254,10 @@ flex: none;
 box-sizing: border-box;
 border-bottom: 1px solid var(--dsw-alias-border-l1);
 background: var(--dsw-alias-bg-base);
- padding: calc(14px + var(--dsh-frame-top-clearance, 0px)) clamp(12px, 2vw, 24px) 12px;
+ padding: calc(14px + var(--dsh-frame-top-clearance, 0px)) clamp(20px, 4vw, 56px) 12px;
 }
 .ts-headInner {
-max-width: 1280px;
+max-width: 960px;
 margin: 0 auto;
 }
 .ts-titleRow {
@@ -520,9 +520,9 @@ outline-offset: 2px;
 }
 .ts-banner {
 flex: none;
-max-width: 1280px;
+max-width: 960px;
 margin: 12px auto 0;
-width: calc(100% - 2 * clamp(12px, 2vw, 24px));
+width: calc(100% - 2 * clamp(20px, 4vw, 56px));
 box-sizing: border-box;
 display: flex;
 align-items: center;
@@ -542,11 +542,11 @@ min-height: 0;
 overflow-y: auto;
 overflow-x: hidden;
 box-sizing: border-box;
-padding: 14px clamp(12px, 2vw, 24px) 48px;
+padding: 14px clamp(20px, 4vw, 56px) 48px;
 scrollbar-width: thin;
 }
 .ts-bodyInner {
-max-width: 1280px;
+max-width: 960px;
 margin: 0 auto;
 display: flex;
 flex-direction: column;
