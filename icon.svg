@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Tool Switch">
+  <g>
+    <rect x="6.5" y="7.5" width="23" height="6.5" rx="3.25" fill="#247bbf"/>
+    <circle cx="26.25" cy="10.75" r="2.35" fill="#ffffff"/>
+
+    <rect x="6.5" y="14.75" width="23" height="6.5" rx="3.25" fill="#94a3b8"/>
+    <circle cx="9.75" cy="18" r="2.35" fill="#ffffff"/>
+
+    <rect x="6.5" y="22" width="23" height="6.5" rx="3.25" fill="#4f8cc9"/>
+    <circle cx="26.25" cy="25.25" r="2.35" fill="#ffffff"/>
+  </g>
+</svg>
