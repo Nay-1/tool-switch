@@ -1009,6 +1009,9 @@ export async function apply(ctx) {
     const tools = []
     const presetIds = presetsRoster.map(p => p.id)
     for (const name of sortedNames) {
+      // Conditionally activated tools (document_*, exit_plan_mode, team_task_*) are explained
+      // in the panel footer and never listed, even when a live session has activated them.
+      if (CONDITIONAL_GATED_TOOL_NAMES.has(name)) continue
       const info = toolsByName.get(name)
       let origin = resolvedOrigin.get(name)
       const primarySource = buildSourceObject(origin, name)
