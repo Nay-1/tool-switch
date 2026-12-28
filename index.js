@@ -800,16 +800,12 @@ export async function apply(ctx) {
     const globalCandidates = [...new Set([...rootEntries, ...allPresetEntriesSet])]
 
     // 1. Global visible tools
-    let globalVisibleDefs = []
-    try {
-      const gmap = origVisible ? origVisible.call(rawTools, undefined) : null
-      if (gmap?.values) for (const cand of gmap.values()) extractDefinitions(cand, globalVisibleDefs)
-      recordMap(gmap, { globalLayer: true, candidateEntries: globalCandidates })
-    }
+    try { recordMap(origVisible ? origVisible.call(rawTools, undefined) : null, { globalLayer: true, candidateEntries: globalCandidates }) }
     catch (err) { warn(`global visible read failed: ${err?.message || err}`) }
 
     // 2. Preset scopes in parallel (acquireScope leases are concurrency-safe; sync Map writes are atomic)
     const presetIsPtc = new Map()
+    const allowPresets = []
     const presetDebug = { at: new Date().toISOString(), presets: [], liveAgents: [] }
     if (agentPresets && typeof agentPresets.acquireScope === 'function') {
       await Promise.all(presetsRoster.map(async (preset) => {
@@ -839,23 +835,14 @@ export async function apply(ctx) {
           let declared = null
           try { declared = origGetAll ? origGetAll.call(rawTools, scopeKey) || null : null } catch (err) { dbg.declaredError = String(err?.message || err) }
           dbg.declared = declared === null ? null : declared.map(d => d?.name).filter(Boolean)
-          let useDeclared = null
           if (!ptcRoot && allowNames) {
-            // A native root with an `allow` list declares allow ∩ (registrations a session can see).
-            // Agent-gated registrations (AgentToolRegistry, e.g. the web tools) never appear in a
-            // preset-scope view, so also intersect with the unscoped view, which lists every
-            // registered tool; getAll(scope) alone can come back empty for such presets.
-            const vis = origVisible ? origVisible.call(rawTools, scopeKey) : null
-            const defs = []
-            if (vis?.values) for (const cand of vis.values()) extractDefinitions(cand, defs)
-            for (const d of globalVisibleDefs) defs.push(d)
-            useDeclared = defs.filter(d => d && allowNames.has(d.name))
-            dbg.derived = useDeclared.map(d => d.name)
+            // A native root with an `allow` list declares exactly those names to the model. Their
+            // definitions are usually agent-gated (an AgentToolRegistry inside preset layers never
+            // appears in a preset-scope view), so attribute them from the completed inventory below.
+            allowPresets.push([preset.id, allowNames])
+            dbg.derived = 'deferred-to-inventory'
           } else if (!ptcRoot && declared && declared.length) {
-            useDeclared = declared
-          }
-          if (useDeclared) {
-            for (const def of useDeclared) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries })
+            for (const def of declared) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries })
           } else {
             const scopeMap = origVisible ? origVisible.call(rawTools, scopeKey) : null
             const seenInScope = new Set()
@@ -907,6 +894,21 @@ export async function apply(ctx) {
         }
       } catch { /* ignore single agent failure */ }
     }
+
+    // Allow-listed native roots declare exactly their allow names; the definitions are often
+    // agent-gated (AgentToolRegistry in preset layers), so attribute them from the completed
+    // inventory rather than any scope view.
+    for (const [allowPresetId, allowNames] of allowPresets) {
+      const attributed = []
+      for (const [name, info] of toolsByName) {
+        if (!allowNames.has(name) || !info.def) continue
+        recordDef(info.def, { presetId: allowPresetId })
+        attributed.push(name)
+      }
+      const dbg = presetDebug.presets.find(p => p.id === allowPresetId)
+      if (dbg) dbg.derived = attributed
+    }
+
     try { await writeFile(path.join(stateDir, 'debug.json'), JSON.stringify(presetDebug, null, 2) + '\n', 'utf8') } catch { /* ignore */ }
 
     // Session-level feature gate info (native 智能体团队协作 toggle)
