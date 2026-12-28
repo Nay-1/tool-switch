@@ -800,7 +800,12 @@ export async function apply(ctx) {
     const globalCandidates = [...new Set([...rootEntries, ...allPresetEntriesSet])]
 
     // 1. Global visible tools
-    try { recordMap(origVisible ? origVisible.call(rawTools, undefined) : null, { globalLayer: true, candidateEntries: globalCandidates }) }
+    let globalVisibleDefs = []
+    try {
+      const gmap = origVisible ? origVisible.call(rawTools, undefined) : null
+      if (gmap?.values) for (const cand of gmap.values()) extractDefinitions(cand, globalVisibleDefs)
+      recordMap(gmap, { globalLayer: true, candidateEntries: globalCandidates })
+    }
     catch (err) { warn(`global visible read failed: ${err?.message || err}`) }
 
     // 2. Preset scopes in parallel (acquireScope leases are concurrency-safe; sync Map writes are atomic)
@@ -834,15 +839,20 @@ export async function apply(ctx) {
           let declared = null
           try { declared = origGetAll ? origGetAll.call(rawTools, scopeKey) || null : null } catch (err) { dbg.declaredError = String(err?.message || err) }
           dbg.declared = declared === null ? null : declared.map(d => d?.name).filter(Boolean)
-          let useDeclared = !ptcRoot && declared && declared.length ? declared : null
-          if (!useDeclared && !ptcRoot && allowNames) {
-            // getAll() came back empty (or threw) for this root wiring; the allow list plus
-            // visible(scope) still yields the declared set directly.
+          let useDeclared = null
+          if (!ptcRoot && allowNames) {
+            // A native root with an `allow` list declares allow ∩ (registrations a session can see).
+            // Agent-gated registrations (AgentToolRegistry, e.g. the web tools) never appear in a
+            // preset-scope view, so also intersect with the unscoped view, which lists every
+            // registered tool; getAll(scope) alone can come back empty for such presets.
             const vis = origVisible ? origVisible.call(rawTools, scopeKey) : null
             const defs = []
             if (vis?.values) for (const cand of vis.values()) extractDefinitions(cand, defs)
+            for (const d of globalVisibleDefs) defs.push(d)
             useDeclared = defs.filter(d => d && allowNames.has(d.name))
             dbg.derived = useDeclared.map(d => d.name)
+          } else if (!ptcRoot && declared && declared.length) {
+            useDeclared = declared
           }
           if (useDeclared) {
             for (const def of useDeclared) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries })
