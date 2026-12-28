@@ -1010,8 +1010,11 @@ export async function apply(ctx) {
     const presetIds = presetsRoster.map(p => p.id)
     for (const name of sortedNames) {
       // Conditionally activated tools (document_*, exit_plan_mode, team_task_*) are explained
-      // in the panel footer and never listed, even when a live session has activated them.
+      // in the panel's info card and never listed, even when a live session has activated them.
       if (CONDITIONAL_GATED_TOOL_NAMES.has(name)) continue
+      // PTC's direct wrapper tool is not one of the tools callable inside run_code programs;
+      // the panel lists the inner callable set only so its count matches what run_code exposes.
+      if (name === 'run_code') continue
       const info = toolsByName.get(name)
       let origin = resolvedOrigin.get(name)
       const primarySource = buildSourceObject(origin, name)
