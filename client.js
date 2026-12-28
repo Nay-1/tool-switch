@@ -21,7 +21,11 @@ window.__ModuleLoader__.load({
       defaultPresetTag: '默认预设',
       presetViewHint: '切换预设查看该预设下可见的工具。开关按工具名全局生效。',
       ptcViewHint: 'PTC 预设下模型只直接声明 run_code；本列表展示的是 run_code 程序内可调用的工具。',
-      condNote: '条件工具说明：\ndocument_* 3 个工具仅在「标准」「PTC」预设中提供，需加载 office 技能后才可用\nexit_plan_mode 仅在「标准」「PTC」「创造」预设中提供，需进入计划模式后才可用\nteam_task_* 4 个共享任务工具不在此面板列出\n有条件才会激活的工具不计入当前视图和数量',
+      condTitle: '条件工具说明',
+      condDoc: 'document_* 3 个工具需加载 office 技能后才可用（仅「标准」「PTC」预设）',
+      condPlan: 'exit_plan_mode 需进入计划模式后才可用（仅「标准」「PTC」「创造」预设）',
+      condTeam: 'team_task_* 4 个共享任务工具不在此面板列出',
+      condFoot: '有条件才会激活的工具不计入当前视图和数量',
       teamGateOnHint: '智能体团队协作开启的会话可见',
       teamGateOffHint: '智能体团队协作未开启 · 模型当前不可见',
       teamGateOnDetail: '智能体团队协作开启的会话（及其团队子代理）可见',
@@ -132,7 +136,11 @@ window.__ModuleLoader__.load({
       defaultPresetTag: 'Default preset',
       presetViewHint: 'Switch presets to view tools visible in that preset. Switches apply globally.',
       ptcViewHint: 'In the PTC preset the model directly declares only run_code; this list shows the tools callable inside run_code programs.',
-      condNote: 'Conditional tools:\ndocument_* (3 tools) exist only in the Standard and PTC presets and become available after the office skill is loaded\nexit_plan_mode exists only in Standard, PTC, and Creator and becomes available in plan mode\nteam_task_* (4 shared-task tools) are not listed here\nTools that only activate under conditions are not counted in the current view or total',
+      condTitle: 'Conditional tools',
+      condDoc: 'document_* (3 tools) require the office skill (Standard / PTC presets only)',
+      condPlan: 'exit_plan_mode requires plan mode (Standard / PTC / Creator presets only)',
+      condTeam: 'team_task_* (4 shared-task tools) are not listed here',
+      condFoot: 'Tools that only activate under conditions are not counted in the current view or total',
       teamGateOnHint: 'Visible in sessions with Agent teamwork on',
       teamGateOffHint: 'Agent teamwork off · not offered to model now',
       teamGateOnDetail: 'Offered to sessions with Agent teamwork enabled (and their team subagents)',
@@ -278,13 +286,70 @@ color: var(--dsw-alias-label-secondary);
 max-width: 760px;
 }
 .ts-condNote {
-margin: 10px auto 0;
-text-align: center;
-white-space: pre-line;
+display: flex;
+align-items: flex-start;
+gap: 8px;
+margin: 10px 0 0;
+padding: 9px 12px;
+border: 1px solid var(--dsw-alias-border-l3);
+border-radius: 8px;
+background: var(--dsw-alias-interactive-bg-hover);
 font-size: 12px;
-line-height: 1.7;
+line-height: 1.65;
 color: var(--dsw-alias-label-secondary);
-max-width: 900px;
+}
+.ts-condIcon {
+flex: none;
+display: inline-flex;
+margin-top: 2px;
+color: var(--dsw-alias-label-tertiary);
+}
+.ts-condBody {
+flex: 1;
+min-width: 0;
+display: flex;
+flex-direction: column;
+gap: 2px;
+}
+.ts-condHead {
+display: flex;
+flex-wrap: wrap;
+align-items: baseline;
+justify-content: space-between;
+gap: 2px 16px;
+}
+.ts-condTitle {
+color: var(--dsw-alias-label-primary);
+font-weight: 500;
+}
+.ts-condFoot {
+color: var(--dsw-alias-label-tertiary);
+font-size: 11.5px;
+}
+.ts-condList {
+margin: 0;
+padding: 0;
+list-style: none;
+display: grid;
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 2px 24px;
+}
+.ts-condList li {
+position: relative;
+padding-left: 10px;
+}
+.ts-condList li::before {
+content: '';
+position: absolute;
+left: 0;
+top: 0.72em;
+width: 3px;
+height: 3px;
+border-radius: 50%;
+background: var(--dsw-alias-label-tertiary);
+}
+@media (max-width: 760px) {
+.ts-condList { grid-template-columns: 1fr; }
 }
 .ts-stats {
 display: flex;
@@ -1513,7 +1578,16 @@ color: var(--dsw-alias-label-secondary);
                   title: t('metaDisabledTipAll'),
                   onClick: () => setStatusFilter(prev => (prev === 'disabled' ? DEFAULT_STATUS_FILTER : 'disabled')),
                 }, t('metaDisabledCount', { count: disabledInScope })) : null))),
-            h('p', { className: 'ts-condNote' }, t('condNote'))),
+            h('div', { className: 'ts-condNote', role: 'note' },
+              h('span', { className: 'ts-condIcon' }, h(Svg, { size: 14 }, h('circle', { cx: 12, cy: 12, r: 9 }), h('path', { d: 'M12 11v5' }), h('path', { d: 'M12 7.5v.5' }))),
+              h('div', { className: 'ts-condBody' },
+                h('div', { className: 'ts-condHead' },
+                  h('span', { className: 'ts-condTitle' }, t('condTitle')),
+                  h('span', { className: 'ts-condFoot' }, t('condFoot'))),
+                h('ul', { className: 'ts-condList' },
+                  h('li', null, t('condDoc')),
+                  h('li', null, t('condPlan')),
+                  h('li', null, t('condTeam')))))),
         !isInitialError && snap.actionError ? h('div', { className: 'ts-banner', role: 'status' },
           h('span', null, t('actionFailed', { reason: snap.actionError })),
           h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', style: { height: 22, padding: '0 6px' }, 'aria-label': t('dismiss'), title: t('dismiss'), onClick: () => store.clearActionError() }, '×')) : null,
