@@ -21,6 +21,7 @@ window.__ModuleLoader__.load({
       defaultPresetTag: '默认预设',
       presetViewHint: '切换预设查看该预设下可见的工具。开关按工具名全局生效。',
       ptcViewHint: 'PTC 预设下模型只直接声明 run_code（不在本列表管理）；本列表展示的是 run_code 程序内可调用的工具。',
+      ptcDirectBadge: '直接声明工具',
       condTitle: '条件工具说明',
       condDoc: 'document_* 3 个工具需加载 office 技能后才可用（仅「标准」「PTC」预设）',
       condPlan: 'exit_plan_mode 需进入计划模式后才可用（仅「标准」「PTC」「创造」预设）',
@@ -136,6 +137,7 @@ window.__ModuleLoader__.load({
       defaultPresetTag: 'Default preset',
       presetViewHint: 'Switch presets to view tools visible in that preset. Switches apply globally.',
       ptcViewHint: 'In the PTC preset the model directly declares only run_code (not managed here); this list shows the tools callable inside run_code programs.',
+      ptcDirectBadge: 'Directly declared tool',
       condTitle: 'Conditional tools',
       condDoc: 'document_* (3 tools) require the office skill (Standard / PTC presets only)',
       condPlan: 'exit_plan_mode requires plan mode (Standard / PTC / Creator presets only)',
@@ -687,6 +689,42 @@ border: 1px solid var(--dsw-alias-border-l3);
 border-radius: 8px;
 padding: 9px 12px;
 margin: 0 0 14px 0;
+}
+.ts-directTool {
+margin-top: 8px;
+padding-top: 8px;
+border-top: 1px solid var(--dsw-alias-border-l3);
+}
+.ts-directHead {
+display: flex;
+align-items: center;
+flex-wrap: wrap;
+gap: 6px;
+margin-bottom: 4px;
+}
+.ts-directBadge {
+display: inline-flex;
+align-items: center;
+height: 18px;
+padding: 0 6px;
+border-radius: 4px;
+border: 1px solid var(--dsw-alias-border-l3);
+background: var(--dsw-alias-bg-layer-2);
+font-size: 10.5px;
+color: var(--dsw-alias-label-secondary);
+}
+.ts-directName {
+font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);
+font-size: 12px;
+color: var(--dsw-alias-label-primary);
+}
+.ts-directDesc {
+margin: 0;
+font-size: 12px;
+line-height: 1.7;
+color: var(--dsw-alias-label-secondary);
+white-space: pre-wrap;
+overflow-wrap: anywhere;
 }
 .ts-subBlock {
 display: flex;
@@ -1306,6 +1344,7 @@ color: var(--dsw-alias-label-secondary);
       const categoriesList = snap.data?.categories
       const sourcesList = snap.data?.sources
       const featureGates = snap.data?.featureGates
+      const ptcDirect = snap.data?.ptcDirect
 
       const categoryLabel = useCallback((cat) => t(CATEGORY_LABEL_KEY[cat] || 'catOther'), [t])
       const presetLabel = useCallback((pid) => PRESET_I18N_KEY[pid] ? t(PRESET_I18N_KEY[pid]) : (presetsList?.find(p => p.id === pid)?.label || pid), [t, presetsList])
@@ -1632,7 +1671,13 @@ color: var(--dsw-alias-label-secondary);
               h('div', { className: 'ts-metaActions' },
                 anyVisibleExpanded ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(true) }, t('collapseAllGroups')) : null,
                 anyVisibleCollapsed ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(false) }, t('expandAllGroups')) : null))) : null,
-          activePreset === 'ptc' ? h('div', { className: 'ts-hintBox', role: 'note' }, t('ptcViewHint')) : null,
+          activePreset === 'ptc' ? h('div', { className: 'ts-hintBox', role: 'note' },
+            h('div', null, t('ptcViewHint')),
+            ptcDirect ? h('div', { className: 'ts-directTool' },
+              h('div', { className: 'ts-directHead' },
+                h('span', { className: 'ts-directBadge' }, t('ptcDirectBadge')),
+                h('code', { className: 'ts-directName' }, ptcDirect.name)),
+              h('p', { className: 'ts-directDesc' }, ptcDirect.description || t('noDescription'))) : null) : null,
           snap.status === 'loading' || (snap.status === 'idle' && !snap.data)
             ? h('div', { className: 'ts-stateBox', role: 'status' }, h('p', null, t('loading')))
             : isInitialError

@@ -750,6 +750,7 @@ export async function apply(ctx) {
     return JSON.stringify([
       data.tools.map(t => [t.name, t.category, t.source.key, t.summary, t.presets.join(','), t.modelVisibleNow ? 1 : 0, t.featureGate || '']),
       data.featureGates || null,
+      data.ptcDirect?.description || '',
     ])
   }
 
@@ -1071,6 +1072,10 @@ export async function apply(ctx) {
     const defs = new Map()
     for (const [name, info] of toolsByName) if (info.def) defs.set(name, info.def)
     snapshotDefs = defs
+    const ptcDirectInfo = toolsByName.get('run_code')
+    const ptcDirect = ptcDirectInfo?.def
+      ? { name: 'run_code', description: ptcDirectInfo.def.description || '' }
+      : null
 
     return {
       categories: CATEGORY_ORDER,
@@ -1078,6 +1083,7 @@ export async function apply(ctx) {
       sources,
       stats: { total: tools.length, enabled: enabledCount, disabled: tools.length - enabledCount, sourceCount: sources.length },
       featureGates: agentTeamsSvc ? { agentTeam: { defaultEnabled: teamDefaultEnabled, enabledAgentCount: teamEnabledAgentCount, agentCount: liveAgents.length } } : null,
+      ptcDirect,
       tools,
     }
   }
