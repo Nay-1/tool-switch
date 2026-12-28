@@ -812,6 +812,39 @@ export async function apply(ctx) {
     try { recordMap(withoutDisabledFilter(() => (origVisible ? origVisible.call(rawTools, undefined) : null)), { globalLayer: true, candidateEntries: globalCandidates }) }
     catch (err) { warn(`global visible read failed: ${err?.message || err}`) }
 
+    // Live agents' declared tool sets are the ground truth for agent-gated tools: the preset
+    // layer harvest below must not attribute conditional tools (document_*, exit_plan_mode)
+    // that no live agent currently receives.
+    let liveAgents = []
+    try { liveAgents = agentsSvc?.list?.() || [] } catch { liveAgents = [] }
+    const liveDeclaredAll = new Set()
+    const liveDeclaredByPreset = new Map()
+    for (const agent of liveAgents) {
+      try {
+        let pid
+        try { pid = agentPresets?.composedPreset?.(agent.ctx) || undefined } catch { /* ignore */ }
+        const names = new Set()
+        if (origGetAll) {
+          const declared = withoutDisabledFilter(() => origGetAll.call(rawTools, agent) || null)
+          if (declared && declared.length) for (const def of declared) if (def?.name) names.add(def.name)
+        }
+        if (origVisible) {
+          const defs = []
+          const map = withoutDisabledFilter(() => origVisible.call(rawTools, agent))
+          for (const cand of map?.values?.() || []) extractDefinitions(cand, defs)
+          for (const d of defs) if (d?.name) names.add(d.name)
+        }
+        for (const n of names) {
+          liveDeclaredAll.add(n)
+          if (pid) {
+            let set = liveDeclaredByPreset.get(pid)
+            if (!set) liveDeclaredByPreset.set(pid, (set = new Set()))
+            set.add(n)
+          }
+        }
+      } catch { /* ignore single agent failure */ }
+    }
+
     // 2. Preset scopes in parallel (acquireScope leases are concurrency-safe; sync Map writes are atomic)
     const presetIsPtc = new Map()
     const allowPresets = []
@@ -866,7 +899,9 @@ export async function apply(ctx) {
             try {
               const layer = rawTools.layers?.peek?.(scopeKey)
               if (layer) {
+                const liveNames = liveDeclaredByPreset.get(preset.id) || liveDeclaredAll
                 for (const name of layer.names()) {
+                  if (liveNames.size > 0 && !liveNames.has(name)) continue
                   const def = layer.candidate(name, undefined)
                   if (def && typeof def.name === 'string') recordDef(def, { presetId: preset.id, candidateEntries: pTreeEntries })
                 }
@@ -883,8 +918,6 @@ export async function apply(ctx) {
 
     // 3. Live agent scopes (exact Agent instance keys for AgentToolRegistry such as team_task_*)
     const agentCandidates = [...new Set([...allPresetEntriesSet, ...rootEntries])]
-    let liveAgents = []
-    try { liveAgents = agentsSvc?.list?.() || [] } catch { liveAgents = [] }
     for (const agent of liveAgents) {
       try {
         let livePresetId
@@ -969,6 +1002,7 @@ export async function apply(ctx) {
       let origin = resolvedOrigin.get(name)
       const primarySource = buildSourceObject(origin, name)
       const presets = [...new Set([...presetIds, ...info.agentPresetIds])].filter(id => info.presetSet.has(id) || info.agentPresetIds.has(id))
+      if (presets.length === 0) continue
       const unloaded = !info.def
       const enabled = !shared.disabled.has(name)
       const modelVisibleNow = !unloaded && (info.presetSet.size > 0 || info.agentCount > 0 || (presetsRoster.length === 0 && info.globalVisible))
