@@ -289,7 +289,7 @@ max-width: 760px;
 display: flex;
 align-items: flex-start;
 gap: 8px;
-margin: 10px 0 0;
+margin: 0;
 padding: 9px 12px;
 border: 1px solid var(--dsw-alias-border-l3);
 border-radius: 8px;
@@ -1577,21 +1577,21 @@ color: var(--dsw-alias-label-secondary);
                   type: 'button', className: 'ts-metaDisabledBtn', 'aria-pressed': statusFilter === 'disabled',
                   title: t('metaDisabledTipAll'),
                   onClick: () => setStatusFilter(prev => (prev === 'disabled' ? DEFAULT_STATUS_FILTER : 'disabled')),
-                }, t('metaDisabledCount', { count: disabledInScope })) : null))),
-            h('div', { className: 'ts-condNote', role: 'note' },
-              h('span', { className: 'ts-condIcon' }, h(Svg, { size: 14 }, h('circle', { cx: 12, cy: 12, r: 9 }), h('path', { d: 'M12 11v5' }), h('path', { d: 'M12 7.5v.5' }))),
-              h('div', { className: 'ts-condBody' },
-                h('div', { className: 'ts-condHead' },
-                  h('span', { className: 'ts-condTitle' }, t('condTitle')),
-                  h('span', { className: 'ts-condFoot' }, t('condFoot'))),
-                h('ul', { className: 'ts-condList' },
-                  h('li', null, t('condDoc')),
-                  h('li', null, t('condPlan')),
-                  h('li', null, t('condTeam')))))),
+                }, t('metaDisabledCount', { count: disabledInScope })) : null)))),
         !isInitialError && snap.actionError ? h('div', { className: 'ts-banner', role: 'status' },
           h('span', null, t('actionFailed', { reason: snap.actionError })),
           h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', style: { height: 22, padding: '0 6px' }, 'aria-label': t('dismiss'), title: t('dismiss'), onClick: () => store.clearActionError() }, '×')) : null,
         h('div', { className: 'ts-body' }, h('div', { className: 'ts-bodyInner' },
+          h('div', { className: 'ts-condNote', role: 'note' },
+            h('span', { className: 'ts-condIcon' }, h(Svg, { size: 14 }, h('circle', { cx: 12, cy: 12, r: 9 }), h('path', { d: 'M12 11v5' }), h('path', { d: 'M12 7.5v.5' }))),
+            h('div', { className: 'ts-condBody' },
+              h('div', { className: 'ts-condHead' },
+                h('span', { className: 'ts-condTitle' }, t('condTitle')),
+                h('span', { className: 'ts-condFoot' }, t('condFoot'))),
+              h('ul', { className: 'ts-condList' },
+                h('li', null, t('condDoc')),
+                h('li', null, t('condPlan')),
+                h('li', null, t('condTeam'))))),
           !isInitialError ? h('div', { className: 'ts-controlsBlock' },
             h('div', { className: 'ts-controls' },
               h('div', { className: 'ts-searchWrap' },
