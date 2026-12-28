@@ -806,12 +806,9 @@ export async function apply(ctx) {
     // 2. Preset scopes in parallel (acquireScope leases are concurrency-safe; sync Map writes are atomic)
     const presetIsPtc = new Map()
     const allowPresets = []
-    const presetDebug = { at: new Date().toISOString(), presets: [], liveAgents: [] }
     if (agentPresets && typeof agentPresets.acquireScope === 'function') {
       await Promise.all(presetsRoster.map(async (preset) => {
         let lease
-        const dbg = { id: preset.id, ptc: false, allow: undefined, declared: undefined, declaredError: undefined, derived: undefined, visible: undefined, error: undefined }
-        presetDebug.presets.push(dbg)
         try {
           lease = await agentPresets.acquireScope(preset.id)
           refreshPresetMaps()
@@ -824,23 +821,20 @@ export async function apply(ctx) {
           // programs (run_code sub-calls), a native registry with an `allow` list limits the model to
           // those names, and any other root declares everything visible in the scope.
           const ptcRoot = pTreeEntries.some(e => e?.options?.name === '@deepseek-ai/dsh-tool-registry-ptc')
-          dbg.ptc = ptcRoot
           let allowNames
           for (const e of pTreeEntries) {
             if (e?.options?.name !== '@deepseek-ai/dsh-tool-registry-native') continue
             const allow = e.options?.config?.allow
-            if (Array.isArray(allow) && allow.length > 0) { allowNames = new Set(allow.filter(n => typeof n === 'string')); dbg.allow = [...allowNames] }
+            if (Array.isArray(allow) && allow.length > 0) allowNames = new Set(allow.filter(n => typeof n === 'string'))
           }
           presetIsPtc.set(preset.id, ptcRoot)
           let declared = null
-          try { declared = origGetAll ? origGetAll.call(rawTools, scopeKey) || null : null } catch (err) { dbg.declaredError = String(err?.message || err) }
-          dbg.declared = declared === null ? null : declared.map(d => d?.name).filter(Boolean)
+          try { declared = origGetAll ? origGetAll.call(rawTools, scopeKey) || null : null } catch { /* root unavailable */ }
           if (!ptcRoot && allowNames) {
             // A native root with an `allow` list declares exactly those names to the model. Their
             // definitions are usually agent-gated (an AgentToolRegistry inside preset layers never
             // appears in a preset-scope view), so attribute them from the completed inventory below.
             allowPresets.push([preset.id, allowNames])
-            dbg.derived = 'deferred-to-inventory'
           } else {
             if (!ptcRoot && declared && declared.length) {
               for (const def of declared) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries })
@@ -848,7 +842,6 @@ export async function apply(ctx) {
               const scopeMap = origVisible ? origVisible.call(rawTools, scopeKey) : null
               const seenInScope = new Set()
               if (scopeMap?.values) {
-                dbg.visible = [...scopeMap.keys()]
                 const defs = []
                 for (const cand of scopeMap.values()) extractDefinitions(cand, defs)
                 for (const d of defs) { seenInScope.add(d.name); recordDef(d, { presetId: preset.id, candidateEntries: combinedEntries }) }
@@ -864,17 +857,14 @@ export async function apply(ctx) {
             try {
               const layer = rawTools.layers?.peek?.(scopeKey)
               if (layer) {
-                const offered = []
                 for (const name of layer.names()) {
                   const def = layer.candidate(name, undefined)
-                  if (def && typeof def.name === 'string') { recordDef(def, { presetId: preset.id, candidateEntries: pTreeEntries }); offered.push(name) }
+                  if (def && typeof def.name === 'string') recordDef(def, { presetId: preset.id, candidateEntries: pTreeEntries })
                 }
-                dbg.offered = offered
               }
-            } catch (err) { dbg.offeredError = String(err?.message || err) }
+            } catch { /* harvest is best-effort */ }
           }
         } catch (err) {
-          dbg.error = String(err?.message || err)
           warn(`preset scope read failed for ${preset.id}: ${err?.message || err}`)
         } finally {
           if (lease) { try { await lease[Symbol.asyncDispose]?.() } catch { /* ignore */ } }
@@ -887,19 +877,15 @@ export async function apply(ctx) {
     let liveAgents = []
     try { liveAgents = agentsSvc?.list?.() || [] } catch { liveAgents = [] }
     for (const agent of liveAgents) {
-      const dbg = { preset: undefined, declaredAgent: undefined }
-      presetDebug.liveAgents.push(dbg)
       try {
         let livePresetId
         try { livePresetId = agentPresets?.composedPreset?.(agent.ctx) || undefined } catch { /* ignore */ }
-        dbg.preset = livePresetId
         // Same rule as preset scopes: a session whose preset uses a non-PTC root declares
         // exactly getAll(agent) to the model (an allow-listed or inherited native root).
         let declaredAgent = null
         if (livePresetId !== undefined && presetIsPtc.get(livePresetId) === false && origGetAll) {
           try { declaredAgent = origGetAll.call(rawTools, agent) || null } catch { /* root unavailable */ }
         }
-        dbg.declaredAgent = declaredAgent === null ? null : declaredAgent.map(d => d?.name).filter(Boolean)
         if (declaredAgent && declaredAgent.length) {
           for (const def of declaredAgent) recordDef(def, { agentSeen: true, agentPresetId: livePresetId, candidateEntries: agentCandidates })
         } else {
@@ -916,17 +902,11 @@ export async function apply(ctx) {
     // agent-gated (AgentToolRegistry in preset layers), so attribute them from the completed
     // inventory rather than any scope view.
     for (const [allowPresetId, allowNames] of allowPresets) {
-      const attributed = []
       for (const [name, info] of toolsByName) {
         if (!allowNames.has(name) || !info.def) continue
         recordDef(info.def, { presetId: allowPresetId })
-        attributed.push(name)
       }
-      const dbg = presetDebug.presets.find(p => p.id === allowPresetId)
-      if (dbg) dbg.derived = attributed
     }
-
-    try { await writeFile(path.join(stateDir, 'debug.json'), JSON.stringify(presetDebug, null, 2) + '\n', 'utf8') } catch { /* ignore */ }
 
     // Session-level feature gate info (native 智能体团队协作 toggle)
     const agentTeamsSvc = getRawService(ctx, 'agentTeams')
