@@ -34,6 +34,14 @@ const PREFIX_CATEGORY = [
 const NON_TOOL_PKG_RE = /(cordis-client-runner|deepseek-chat-import|web-search-deepseek|web-deepseek-api|web-fetch-http|mcp-client|client-runner)$/
 const STACK_SKIP_RE = /\/(?:@deepseek-ai\/(?:dsh-tools|cordis)(?:\/|$)|cordis\/|@cordisjs\/|cordis-plugin-[a-z-]+\/)/
 const TEAM_TOOL_NAMES = new Set(['team_task_create', 'team_task_list', 'team_task_get', 'team_task_update'])
+// Conditional tools that stay hidden until a live agent actually receives them: document_* needs
+// the office skill, exit_plan_mode needs plan mode, team_task_* needs agent-team mode. Without any
+// live agent there is no declaration to learn from, so the include harvest must skip these.
+const CONDITIONAL_GATED_TOOL_NAMES = new Set([
+  ...TEAM_TOOL_NAMES,
+  'document_render', 'document_convert', 'document_recalculate',
+  'exit_plan_mode',
+])
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const safeString = (v) => (typeof v === 'string' && v !== '' ? v : undefined)
@@ -733,6 +741,10 @@ export async function apply(ctx) {
   let buildingPromise = null
   let cachedData = null
   let cachedSignature = ''
+  // Definitions captured by the last full snapshot, keyed by tool name. Agent-gated tools
+  // (document_*, exit_plan_mode, team_task_*) live in included AgentToolRegistries that the
+  // direct layer lookups cannot reach without an agent scope, so /schema falls back here.
+  let snapshotDefs = new Map()
 
   function structureSignature(data) {
     return JSON.stringify([
@@ -901,7 +913,9 @@ export async function apply(ctx) {
               if (layer) {
                 const liveNames = liveDeclaredByPreset.get(preset.id) || liveDeclaredAll
                 for (const name of layer.names()) {
-                  if (liveNames.size > 0 && !liveNames.has(name)) continue
+                  if (liveNames.size > 0) {
+                    if (!liveNames.has(name)) continue
+                  } else if (CONDITIONAL_GATED_TOOL_NAMES.has(name)) continue
                   const def = layer.candidate(name, undefined)
                   if (def && typeof def.name === 'string') recordDef(def, { presetId: preset.id, candidateEntries: pTreeEntries })
                 }
@@ -1048,6 +1062,10 @@ export async function apply(ctx) {
       return (order[a.kind] ?? 4) - (order[b.kind] ?? 4) || a.label.localeCompare(b.label)
     })
 
+    const defs = new Map()
+    for (const [name, info] of toolsByName) if (info.def) defs.set(name, info.def)
+    snapshotDefs = defs
+
     return {
       categories: CATEGORY_ORDER,
       presets: presetsRoster,
@@ -1138,6 +1156,12 @@ export async function apply(ctx) {
         if (!def && layers?.scoped) for (const layer of layers.scoped.values()) { def = layer.tools?.get?.(name); if (def) break }
         if (!def && origGetRegistration) def = origGetRegistration.call(rawTools, name, undefined)
       } catch { /* ignore */ }
+      if (!def) {
+        try {
+          await getSnapshot()
+          def = snapshotDefs.get(name)
+        } catch { /* ignore */ }
+      }
       if (!def) return json(404, { ok: false, error: { code: 'not_found', message: 'Tool not found' } })
       let parameters
       try { parameters = JSON.parse(JSON.stringify(def.parameters ?? {})) } catch { parameters = {} }

@@ -107,6 +107,7 @@ window.__ModuleLoader__.load({
       paramsSchema: '参数 Schema',
       schemaLoading: '正在读取定义…',
       schemaError: '参数定义读取失败',
+      schemaUnloaded: '该工具当前未加载，无法读取参数定义。',
       filterCategoryTip: '筛选此分类',
       filterSourceTip: '按来源「{name}」查看全部工具',
       toggleAria: '{name} 开关',
@@ -222,6 +223,7 @@ window.__ModuleLoader__.load({
       paramsSchema: 'Parameters schema',
       schemaLoading: 'Loading definition…',
       schemaError: 'Failed to load schema',
+      schemaUnloaded: 'This tool is not currently loaded, so its schema is unavailable.',
       filterCategoryTip: 'Filter to this category',
       filterSourceTip: 'View all tools from {name}',
       toggleAria: 'Toggle {name}',
@@ -1176,15 +1178,16 @@ color: var(--dsw-alias-label-secondary);
             agentTeamGate ? kv('tg', t('teamGateLabel'), t('teamGateStatusText', { mode: t(agentTeamGate.defaultEnabled ? 'teamModeOnWord' : 'teamModeOffWord'), on: agentTeamGate.enabledAgentCount, total: agentTeamGate.agentCount }), false) : null),
           h('div', null,
             h('div', { className: 'ts-subHead' }, t('paramsSchema')),
-            st?.loading ? h('div', { style: MUTED_12_STYLE }, t('schemaLoading'))
-              : st?.error ? h('div', { style: SCHEMA_ERR_STYLE }, h('span', null, t('schemaError') + ': ' + st.error), h('button', { type: 'button', className: 'ts-btn', onClick: () => onLoadSchema(tool.name, true) }, t('retry')))
-                : st?.data ? h('pre', { className: 'ts-pre' }, JSON.stringify(st.data.parameters, null, 2)) : null),
+            tool.unloaded ? h('div', { style: MUTED_12_STYLE }, t('schemaUnloaded'))
+              : st?.loading ? h('div', { style: MUTED_12_STYLE }, t('schemaLoading'))
+                : st?.error ? h('div', { style: SCHEMA_ERR_STYLE }, h('span', null, t('schemaError') + ': ' + st.error), h('button', { type: 'button', className: 'ts-btn', onClick: () => onLoadSchema(tool.name, true) }, t('retry')))
+                  : st?.data ? h('pre', { className: 'ts-pre' }, JSON.stringify(st.data.parameters, null, 2)) : null),
         )
       }
 
       return h('div', { className: 'ts-row' + (tool.enabled ? '' : ' ts-row--off'), 'data-tool-name': tool.name },
         h('div', { className: 'ts-rowHead' },
-          h('button', { type: 'button', className: 'ts-openBtn', 'aria-expanded': expanded, 'aria-controls': detailDomId(tool.name), title: t(expanded ? 'collapseDetails' : 'detailsTitle'), onClick: () => onToggleDetail(tool.name, expanded) },
+          h('button', { type: 'button', className: 'ts-openBtn', 'aria-expanded': expanded, 'aria-controls': detailDomId(tool.name), title: t(expanded ? 'collapseDetails' : 'detailsTitle'), onClick: () => onToggleDetail(tool.name, expanded, tool.unloaded) },
             h(Chevron, { open: expanded }),
             h('span', { className: 'ts-toolName' }, tool.name),
             tool.unloaded ? h('span', { className: 'ts-unloadedTag' }, t('unloadedBadge')) : null),
@@ -1422,9 +1425,9 @@ color: var(--dsw-alias-label-secondary);
         }
       }, [])
 
-      const onToggleDetail = useCallback((name, wasExpanded) => {
+      const onToggleDetail = useCallback((name, wasExpanded, unloaded) => {
         setExpandedTools(prev => { const next = new Set(prev); if (next.has(name)) next.delete(name); else next.add(name); return next })
-        if (!wasExpanded) loadSchema(name)
+        if (!wasExpanded && !unloaded) loadSchema(name)
       }, [loadSchema])
       const onLoadSchema = useCallback((name, force) => { loadSchema(name, force) }, [loadSchema])
       const onToggleTool = useCallback((name, enabled) => {
