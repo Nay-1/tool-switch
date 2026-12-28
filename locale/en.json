@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Tool Switch",
-    "description": "Adds a Tool Switch panel in the left sidebar for enabling or disabling individual model tools. Every tool shows its source (built-in package, third-party plugin, or MCP server) and functional category, with grouping by category or source, keyword search, state and source filters, and bulk group toggles to switch off every tool contributed by a plugin at once. Disabled tools are removed from tool declarations, parameter schemas, and prompt guidance on the next model request and are also blocked from executing by a global guard, across all agent presets. Choices persist per tool name in DSH_HOME/tool-switch/state.json across restarts and can only be changed by the user in the sidebar UI, not by an agent tool. Disabling this plugin immediately restores all tools.",
+    "description": "Adds a Tool Switch panel in the left sidebar for enabling or disabling individual model tools. Every tool shows its source (built-in package, third-party plugin, or MCP server) and functional category, with grouping by category or source, keyword search, preset view switching, state filtering, and bulk group toggles to switch off every tool contributed by a plugin at once. Disabled tools are removed from tool declarations, parameter schemas, and prompt guidance on the next model request and are also blocked from executing by a global guard, across all agent presets. Choices persist per tool name in DSH_HOME/tool-switch/state.json across restarts and can only be changed by the user in the sidebar UI, not by an agent tool. Disabling this plugin immediately restores all tools.",
     "detail": "docs/DETAIL.md"
   }
 }

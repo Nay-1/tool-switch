@@ -17,13 +17,9 @@ window.__ModuleLoader__.load({
       searchPlaceholder: '搜索工具名、描述、分类或来源…',
       groupByCategory: '按功能分类',
       groupBySource: '按来源分组',
-      filterAllPresets: '全部预设',
-      filterPresetPrefix: '预设：{label}',
+      presetSelectLabel: '选择预设',
       defaultPresetTag: '默认预设',
-      presetViewHint: '选择预设只看该预设下可见的工具。「未固定到具体预设」主要是受会话菜单「智能体团队协作」开关控制的 4 个共享任务工具（开启团队协作的会话才会下发给模型），以及插件卸载后残留的禁用记录。开关按工具名全局生效。',
-      presetUnassignedGroup: '未固定到具体预设',
-      unassignedOptionTip: '不固定在某个 Agent 预设里的工具：主要是开启「智能体团队协作」后才会下发给模型的 4 个 team_task_* 工具，以及已卸载插件遗留的禁用记录。',
-      unassignedHintText: '「未固定到具体预设」：不固定属于某个 Agent 预设（standard / chat / ptc / minimal / cordis）的工具。目前主要是输入框模型菜单里「智能体团队协作」控制的那 4 个共享任务工具（team_task_*）——只有在开启团队协作的会话里，模型才会拿到它们；开关显示「已启用」只代表本插件没有禁用它，您仍可在这里全局关掉它们。另外，已被卸载插件残留在禁用名单里的「当前未加载」项也会出现在这里。',
+      presetViewHint: '切换预设查看该预设下可见的工具。开关按工具名全局生效。',
       teamGateOnHint: '智能体团队协作开启的会话可见',
       teamGateOffHint: '智能体团队协作未开启 · 模型当前不可见',
       teamGateOnDetail: '智能体团队协作开启的会话（及其团队子代理）可见',
@@ -37,7 +33,6 @@ window.__ModuleLoader__.load({
       allChip: '全部',
       filterEnabledOnly: '仅已启用',
       filterDisabledOnly: '仅已禁用',
-      filterAllSources: '全部来源',
       kindMcp: 'MCP 服务器',
       kindPlugin: '第三方插件',
       kindBuiltin: '官方内置',
@@ -62,10 +57,7 @@ window.__ModuleLoader__.load({
       catOtherDesc: '未归入以上分类的工具',
       statsTotal: '{count} 个工具',
       metaDisabledCount: '已禁用 {count} 个',
-      metaDisabledTipAll: '当前全部已禁用的工具数量（点击只看已禁用项）',
-      metaDisabledTipScoped: '当前筛选范围（预设、类型/分类标签、来源、搜索词）内被本插件禁用的工具数量（点击只显示这部分；开关按工具名全局生效）',
-      enableAll: '恢复全部已禁用',
-      enableAllHint: '一键开启所有当前已禁用的工具（全局生效，不受当前搜索或筛选限制；括号内为已禁用工具总数）',
+      metaDisabledTipAll: '当前视图内已禁用的工具数量（点击只看已禁用项）',
       enabledLabel: '已启用',
       disabledLabel: '已禁用',
       groupToolsCount: '共 {count} 个',
@@ -82,10 +74,12 @@ window.__ModuleLoader__.load({
       dismiss: '关闭',
       emptyTitle: '没有符合条件的工具',
       emptyDesc: '尝试调整搜索关键词或清除当前筛选条件。',
+      emptyPresetTitle: '该预设下没有可见工具',
+      emptyPresetDesc: '可以在顶部「预设」下拉切换到其他预设查看工具。',
+      backToDefaultPreset: '回到默认预设',
       clearFilters: '清除筛选',
       collapseAllGroups: '收起全部组',
       expandAllGroups: '展开全部组',
-      showToolsSummary: '筛选结果：{shown} 个工具',
       filterSourcePrefix: '来源：{label}',
       globalScope: '全局未限定',
       agentDynamicScope: '按会话动态提供',
@@ -130,13 +124,9 @@ window.__ModuleLoader__.load({
       searchPlaceholder: 'Search tool name, description, category, or source…',
       groupByCategory: 'By category',
       groupBySource: 'By source',
-      filterAllPresets: 'All presets',
-      filterPresetPrefix: 'Preset: {label}',
+      presetSelectLabel: 'Select preset',
       defaultPresetTag: 'Default preset',
-      presetViewHint: 'Filter to tools visible in a preset. "Not bound to a preset" mainly holds the 4 shared-task tools gated by the per-session "Agent teamwork" toggle (offered to model only in sessions with teamwork on), plus disabled records left by uninstalled plugins. Switches apply globally.',
-      presetUnassignedGroup: 'Not bound to a preset',
-      unassignedOptionTip: 'Tools not tied to one agent preset: mainly the 4 team_task_* tools offered only when Agent teamwork is on, plus leftover disabled records from uninstalled plugins.',
-      unassignedHintText: '"Not bound to a preset": tools that do not statically belong to a specific agent preset (standard / chat / ptc / minimal / cordis). Right now these are mainly the 4 shared-task tools (team_task_*) controlled by "Agent teamwork" in the composer model menu — the model only gets them in sessions with Agent teamwork enabled, and a switch showing "Enabled" here only means this plugin has not disabled it (you can still disable it globally here). Unloaded leftover records from uninstalled plugins also appear here.',
+      presetViewHint: 'Switch presets to view tools visible in that preset. Switches apply globally.',
       teamGateOnHint: 'Visible in sessions with Agent teamwork on',
       teamGateOffHint: 'Agent teamwork off · not offered to model now',
       teamGateOnDetail: 'Offered to sessions with Agent teamwork enabled (and their team subagents)',
@@ -150,7 +140,6 @@ window.__ModuleLoader__.load({
       allChip: 'All',
       filterEnabledOnly: 'Enabled only',
       filterDisabledOnly: 'Disabled only',
-      filterAllSources: 'All sources',
       kindMcp: 'MCP servers',
       kindPlugin: 'Third-party plugins',
       kindBuiltin: 'Built-in',
@@ -175,10 +164,7 @@ window.__ModuleLoader__.load({
       catOtherDesc: 'Tools not classified into the categories above',
       statsTotal: '{count} tools',
       metaDisabledCount: '{count} disabled',
-      metaDisabledTipAll: 'All tools currently disabled by this plugin (click to filter to disabled tools)',
-      metaDisabledTipScoped: 'Tools disabled by this plugin within the current filter scope (preset, kind/category chip, source, search). Click to show only these; switches apply globally by tool name.',
-      enableAll: 'Enable all disabled',
-      enableAllHint: 'Enable every currently disabled tool (applies globally, regardless of current search or filters; number in parentheses is total disabled tools)',
+      metaDisabledTipAll: 'Tools currently disabled in this view (click to show only disabled tools)',
       enabledLabel: 'Enabled',
       disabledLabel: 'Disabled',
       groupToolsCount: '{count} total',
@@ -195,10 +181,12 @@ window.__ModuleLoader__.load({
       dismiss: 'Dismiss',
       emptyTitle: 'No matching tools',
       emptyDesc: 'Try a different search term or clear the active filters.',
+      emptyPresetTitle: 'No tools visible in this preset',
+      emptyPresetDesc: 'Use the preset dropdown above to switch to another preset.',
+      backToDefaultPreset: 'Back to default preset',
       clearFilters: 'Clear filters',
       collapseAllGroups: 'Collapse groups',
       expandAllGroups: 'Expand groups',
-      showToolsSummary: '{shown} matching tools',
       filterSourcePrefix: 'Source: {label}',
       globalScope: 'Global',
       agentDynamicScope: 'Provided per session',
@@ -283,9 +271,9 @@ max-width: 760px;
 }
 .ts-stats {
 display: flex;
-align-items: center;
+flex-direction: column;
+align-items: flex-end;
 gap: 6px;
-flex-wrap: wrap;
 flex: none;
 }
 .ts-metaDisabledBtn {
@@ -401,6 +389,7 @@ font-size: 12px;
 cursor: pointer;
 outline: none;
 }
+.ts-select--preset { max-width: 280px; }
 .ts-select:focus { border-color: var(--dsw-alias-state-business-primary); }
 .ts-chipsRow {
 display: flex;
@@ -606,16 +595,6 @@ gap: 8px;
 margin: 4px 0 10px 0;
 padding: 8px 0 4px 14px;
 border-left: 2px solid var(--dsw-alias-border-l3);
-}
-.ts-hintBox {
-font-size: 12px;
-line-height: 1.7;
-color: var(--dsw-alias-label-secondary);
-background: var(--dsw-alias-interactive-bg-hover);
-border: 1px solid var(--dsw-alias-border-l3);
-border-radius: 8px;
-padding: 9px 12px;
-margin: 0 0 14px 0;
 }
 .ts-subBlock {
 display: flex;
@@ -1061,7 +1040,7 @@ color: var(--dsw-alias-label-secondary);
 
       function mutate(path, payload, snapshotNames, isBulk) {
         const names = snapshotNames()
-        const desired = payload.resetAll === true ? true : payload.enabled
+        const desired = payload.enabled
         for (const n of names) { pendingCounts.set(n, (pendingCounts.get(n) || 0) + 1); pendingDesired.set(n, desired) }
         // Optimistic UI applies immediately on click, before earlier queued requests finish.
         setState({ pendingNames: new Set(pendingCounts.keys()), busyBulk: isBulk ? true : state.busyBulk, data: overlayPending(state.data) })
@@ -1097,7 +1076,6 @@ color: var(--dsw-alias-label-secondary);
         refresh,
         toggleTool: (name, enabled) => mutate('toggle', { name, enabled }, () => [name], false),
         toggleMany: (names, enabled) => mutate('bulk', { names, enabled }, () => names, true),
-        resetAll: () => mutate('bulk', { resetAll: true }, () => state.data ? state.data.tools.filter(t => !t.enabled).map(t => t.name) : [], true),
         clearActionError: () => setState({ actionError: null }),
       }
     }
@@ -1210,7 +1188,7 @@ color: var(--dsw-alias-label-secondary);
       const [sourceFilter, setSourceFilter] = useState('all')
       const [categoryFilter, setCategoryFilter] = useState('all')
       const [kindFilter, setKindFilter] = useState('all')
-      const [presetFilter, setPresetFilter] = useState('all')
+      const [presetFilter, setPresetFilter] = useState(null)
       const [keepVisible, setKeepVisible] = useState(() => new Set())
       const [groupFold, setGroupFold] = useState(() => ({ defaultCollapsed: true, searchExpanded: false, overrides: {} }))
       const [expandedTools, setExpandedTools] = useState(() => new Set())
@@ -1244,13 +1222,50 @@ color: var(--dsw-alias-label-secondary);
 
       const tools = snap.data?.tools || []
       const presetCount = presetsList?.length || 0
+      const presetFilterOptions = useMemo(() => {
+        const roster = presetsList || []
+        const rosterIds = new Set(roster.map(p => p.id))
+        const seen = new Set()
+        const extra = []
+        for (const tool of tools) {
+          if (!tool.presets || tool.presets.length === 0) continue
+          for (const pid of tool.presets) if (!rosterIds.has(pid) && !seen.has(pid)) { seen.add(pid); extra.push(pid) }
+        }
+        extra.sort()
+        const formatPresetLabel = (id, isDefault = false) => {
+          const name = presetLabel(id)
+          const base = name && name.trim().toLowerCase() === String(id).toLowerCase() ? name : name + ' (' + id + ')'
+          return base + (isDefault ? ' · ' + t('defaultPresetTag') : '')
+        }
+        const opts = [
+          ...roster.map(p => ({ id: p.id, label: formatPresetLabel(p.id, p.isDefault) })),
+          ...extra.map(id => ({ id, label: formatPresetLabel(id) })),
+        ]
+        return opts
+      }, [presetsList, tools, presetLabel, t])
+      const hasPresetRoster = (presetsList || []).length > 0
+      const defaultPresetId = useMemo(() => {
+        const roster = presetsList || []
+        const def = roster.find(p => p.isDefault) || roster[0]
+        return def ? def.id : null
+      }, [presetsList])
+      const activePreset = useMemo(() => {
+        if (!hasPresetRoster) return null
+        if (presetFilter !== null && presetFilterOptions.some(p => p.id === presetFilter)) return presetFilter
+        if (defaultPresetId !== null && presetFilterOptions.some(p => p.id === defaultPresetId)) return defaultPresetId
+        return presetFilterOptions[0]?.id ?? null
+      }, [hasPresetRoster, presetFilter, presetFilterOptions, defaultPresetId])
+      useEffect(() => {
+        if (presetFilter === null) return
+        if (!presetFilterOptions.some(p => p.id === presetFilter)) setPresetFilter(null)
+      }, [presetFilter, presetFilterOptions])
       const trimmedQuery = query.trim().toLowerCase()
       const queryHasText = query.trim() !== ''
-      const hasActiveFilters = queryHasText || statusFilter !== 'all' || sourceFilter !== 'all' || categoryFilter !== 'all' || kindFilter !== 'all' || presetFilter !== 'all'
+      const hasActiveFilters = queryHasText || statusFilter !== 'all' || sourceFilter !== 'all' || categoryFilter !== 'all' || kindFilter !== 'all'
 
       useEffect(() => {
         setGroupFold({ defaultCollapsed: true, searchExpanded: queryHasText, overrides: {} })
-      }, [queryHasText, groupBy, categoryFilter, kindFilter, presetFilter, statusFilter, sourceFilter])
+      }, [queryHasText, groupBy, categoryFilter, kindFilter, activePreset, statusFilter, sourceFilter])
 
       const isGroupCollapsed = useCallback((key) => {
         const ov = groupFold.overrides[key]
@@ -1258,22 +1273,22 @@ color: var(--dsw-alias-label-secondary);
       }, [groupFold])
 
       const clearFilters = useCallback(() => {
-        setQuery(''); setStatusFilter('all'); setSourceFilter('all'); setCategoryFilter('all'); setKindFilter('all'); setPresetFilter('all')
+        setQuery(''); setStatusFilter('all'); setSourceFilter('all'); setCategoryFilter('all'); setKindFilter('all')
       }, [])
 
-      // Single pass computes visible tools, facet counts, and scoped disabled count together.
-      const { visibleTools, categoryFacets, kindCounts, scopeDisabledCount } = useMemo(() => {
+      // Single pass computes visible tools, facet counts, and in-view disabled count together.
+      const { visibleTools, categoryFacets, kindCounts, disabledInScope } = useMemo(() => {
         const categories = categoriesList || []
         const catCounts = new Map(categories.map(c => [c, 0]))
         const kCounts = { mcp: 0, plugin: 0, builtin: 0, runtime: 0 }
         const vis = []
-        let disabledInScope = 0
+        let disabledInView = 0
 
         for (const tool of tools) {
           if (sourceFilter !== 'all' && tool.source.key !== sourceFilter) continue
-          if (presetFilter !== 'all') {
+          if (activePreset !== null) {
             const ps = tool.presets
-            if (presetFilter === '__none__' ? (ps && ps.length > 0) : (!Array.isArray(ps) || !ps.includes(presetFilter))) continue
+            if (!Array.isArray(ps) || !ps.includes(activePreset)) continue
           }
           if (trimmedQuery && !searchHaystack(tool, categoryLabel(tool.category), localeTick).includes(trimmedQuery)) continue
 
@@ -1281,22 +1296,20 @@ color: var(--dsw-alias-label-secondary);
           const catOk = categoryFilter === 'all' || tool.category === categoryFilter
           const statusOk = statusFilter === 'all' || keepVisible.has(tool.name) || (statusFilter === 'enabled' ? tool.enabled : !tool.enabled)
 
-          if (!tool.enabled && kindOk && catOk) disabledInScope++
+          if (!tool.enabled && kindOk && catOk) disabledInView++
           if (catOk && statusOk) kCounts[tool.source.kind] = (kCounts[tool.source.kind] || 0) + 1
           if (kindOk && statusOk) catCounts.set(tool.category, (catCounts.get(tool.category) || 0) + 1)
           if (kindOk && catOk && statusOk) vis.push(tool)
         }
         const catFacets = categories.map(id => ({ id, count: catCounts.get(id) || 0 })).filter(x => x.count > 0 || categoryFilter === x.id)
-        return { visibleTools: vis, categoryFacets: catFacets, kindCounts: kCounts, scopeDisabledCount: disabledInScope }
-      }, [tools, trimmedQuery, sourceFilter, presetFilter, kindFilter, categoryFilter, statusFilter, keepVisible, categoriesList, categoryLabel, localeTick])
+        return { visibleTools: vis, categoryFacets: catFacets, kindCounts: kCounts, disabledInScope: disabledInView }
+      }, [tools, trimmedQuery, sourceFilter, activePreset, kindFilter, categoryFilter, statusFilter, keepVisible, categoriesList, categoryLabel, localeTick])
 
       // Pre-index preset-scoped full group lists in O(N) instead of re-filtering all tools per row.
       const groups = useMemo(() => {
-        const inPreset = (item) => presetFilter === 'all'
+        const inPreset = (item) => activePreset === null
           ? true
-          : presetFilter === '__none__'
-            ? (!item.presets || item.presets.length === 0)
-            : Array.isArray(item.presets) && item.presets.includes(presetFilter)
+          : Array.isArray(item.presets) && item.presets.includes(activePreset)
         const isSource = groupBy === 'source'
         const fullByGroup = new Map()
         for (const tool of tools) {
@@ -1349,26 +1362,7 @@ color: var(--dsw-alias-label-secondary);
           list.sort((a, b) => (KIND_ORDER[a.items[0].source.kind] ?? 4) - (KIND_ORDER[b.items[0].source.kind] ?? 4) || a.title.localeCompare(b.title))
         }
         return list
-      }, [tools, visibleTools, groupBy, presetFilter, categoryLabel, sourceLabel, kindLabel, t, categoriesList])
-
-      const presetFilterOptions = useMemo(() => {
-        const roster = presetsList || []
-        const rosterIds = new Set(roster.map(p => p.id))
-        const seen = new Set()
-        const extra = []
-        let hasNone = false
-        for (const tool of tools) {
-          if (!tool.presets || tool.presets.length === 0) { hasNone = true; continue }
-          for (const pid of tool.presets) if (!rosterIds.has(pid) && !seen.has(pid)) { seen.add(pid); extra.push(pid) }
-        }
-        extra.sort()
-        const opts = [
-          ...roster.map(p => ({ id: p.id, label: presetLabel(p.id) + ' (' + p.id + ')' + (p.isDefault ? ' · ' + t('defaultPresetTag') : '') })),
-          ...extra.map(id => ({ id, label: presetLabel(id) + ' (' + id + ')' })),
-        ]
-        if (hasNone) opts.push({ id: '__none__', label: t('presetUnassignedGroup') })
-        return opts
-      }, [presetsList, tools, presetLabel, t])
+      }, [tools, visibleTools, groupBy, activePreset, categoryLabel, sourceLabel, kindLabel, t, categoriesList])
 
       const allVisibleCollapseKeys = useMemo(() => {
         const keys = []
@@ -1415,9 +1409,6 @@ color: var(--dsw-alias-label-secondary);
       const onJumpCategory = useCallback((cat) => {
         setGroupBy('category'); setCategoryFilter(cat); setQuery(''); setStatusFilter('all'); setSourceFilter('all'); setKindFilter('all')
       }, [])
-
-      const stats = snap.data?.stats || { total: 0, enabled: 0, disabled: 0 }
-      const presetFilterDisplayLabel = (value) => value === '__none__' ? t('presetUnassignedGroup') : ((presetsList || []).some(p => p.id === value) ? presetLabel(value) : value)
 
       const groupCountText = (shownCount, fullItems) => {
         const fullCount = fullItems.length
@@ -1471,8 +1462,6 @@ color: var(--dsw-alias-label-secondary);
       }
 
       const isInitialError = snap.status === 'error' && !snap.data
-      const hasScopeNarrowing = presetFilter !== 'all' || kindFilter !== 'all' || categoryFilter !== 'all' || sourceFilter !== 'all' || queryHasText
-      const scopeDisabledTip = t(hasScopeNarrowing ? 'metaDisabledTipScoped' : 'metaDisabledTipAll')
       const anyVisibleCollapsed = allVisibleCollapseKeys.some(k => isGroupCollapsed(k))
       const anyVisibleExpanded = allVisibleCollapseKeys.some(k => !isGroupCollapsed(k))
       const filterTag = (key, label, onClick) => h('button', { key, type: 'button', className: 'ts-filterTag', onClick, title: t('clearFilters'), 'aria-label': label + ' — ' + t('clearFilters') }, label + ' ×')
@@ -1480,12 +1469,20 @@ color: var(--dsw-alias-label-secondary);
 
       return h('div', { className: 'ts-page', 'data-tool-switch-panel': '1' },
         h('style', { 'data-plugin': PKG }, STYLE),
-        h('div', { className: 'ts-head' }, h('div', { className: 'ts-headInner' }, h('div', { className: 'ts-titleRow' },
-          h('div', null, h('h1', { className: 'ts-title' }, t('title')), h('p', { className: 'ts-subtitle' }, t('subtitle'))),
-          h('div', { className: 'ts-stats' }, h('button', {
-            type: 'button', className: 'ts-iconBtn', title: t('retry'), 'aria-label': t('retry'),
-            disabled: snap.status === 'loading' || snap.busyBulk, onClick: () => store.refresh({ force: true }),
-          }, h(Svg, { size: 14 }, h('path', { d: 'M20 11a8 8 0 1 0-2.34 5.66M20 4v7h-7' }))))))),
+        h('div', { className: 'ts-head' },
+          h('div', { className: 'ts-headInner' },
+            h('div', { className: 'ts-titleRow' },
+              h('div', null, h('h1', { className: 'ts-title' }, t('title')), h('p', { className: 'ts-subtitle' }, t('subtitle'))),
+              h('div', { className: 'ts-stats' },
+                h('button', {
+                  type: 'button', className: 'ts-iconBtn', title: t('retry'), 'aria-label': t('retry'),
+                  disabled: snap.status === 'loading' || snap.busyBulk, onClick: () => store.refresh({ force: true }),
+                }, h(Svg, { size: 14 }, h('path', { d: 'M20 11a8 8 0 1 0-2.34 5.66M20 4v7h-7' }))),
+                disabledInScope > 0 || statusFilter === 'disabled' ? h('button', {
+                  type: 'button', className: 'ts-metaDisabledBtn', 'aria-pressed': statusFilter === 'disabled',
+                  title: t('metaDisabledTipAll'),
+                  onClick: () => setStatusFilter(prev => (prev === 'disabled' ? 'all' : 'disabled')),
+                }, t('metaDisabledCount', { count: disabledInScope })) : null)))),
         !isInitialError && snap.actionError ? h('div', { className: 'ts-banner', role: 'status' },
           h('span', null, t('actionFailed', { reason: snap.actionError })),
           h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', style: { height: 22, padding: '0 6px' }, 'aria-label': t('dismiss'), title: t('dismiss'), onClick: () => store.clearActionError() }, '×')) : null,
@@ -1506,12 +1503,8 @@ color: var(--dsw-alias-label-secondary);
                 h('button', { type: 'button', className: 'ts-segBtn', 'aria-pressed': groupBy === 'category', onClick: () => { setGroupBy('category'); setKindFilter('all') } }, t('groupByCategory'))),
               h('select', { className: 'ts-select', value: statusFilter, onChange: (e) => setStatusFilter(e.target.value), 'aria-label': t('filterAllStatus') },
                 h('option', { value: 'all' }, t('filterAllStatus')), h('option', { value: 'enabled' }, t('filterEnabledOnly')), h('option', { value: 'disabled' }, t('filterDisabledOnly'))),
-              h('select', { className: 'ts-select', value: presetFilter, onChange: (e) => setPresetFilter(e.target.value), 'aria-label': t('filterAllPresets'), title: t('presetViewHint') },
-                h('option', { value: 'all' }, t('filterAllPresets')),
-                presetFilterOptions.map(p => h('option', { key: p.id, value: p.id, title: p.id === '__none__' ? t('unassignedOptionTip') : undefined }, p.label))),
-              h('select', { className: 'ts-select', value: sourceFilter, onChange: (e) => setSourceFilter(e.target.value), 'aria-label': t('sourceLabel') },
-                h('option', { value: 'all' }, t('filterAllSources')),
-                (sourcesList || []).map(s => h('option', { key: s.key, value: s.key }, (s.kind === 'mcp' ? 'MCP · ' : '') + sourceLabel(s) + ' (' + s.count + ')')))),
+              hasPresetRoster && presetFilterOptions.length > 0 ? h('select', { className: 'ts-select ts-select--preset', value: activePreset ?? '', onChange: (e) => setPresetFilter(e.target.value), 'aria-label': t('presetSelectLabel'), title: t('presetViewHint') },
+                presetFilterOptions.map(p => h('option', { key: p.id, value: p.id }, p.label))) : null),
             groupBy === 'category'
               ? (categoryFacets.length > 0 ? h('div', { className: 'ts-chipsRow' },
                   h('button', { type: 'button', className: 'ts-chip', 'aria-pressed': categoryFilter === 'all', onClick: () => setCategoryFilter('all') }, t('allChip')),
@@ -1525,25 +1518,31 @@ color: var(--dsw-alias-label-secondary);
                   })),
             h('div', { className: 'ts-metaBar' },
               h('div', { className: 'ts-metaLeft' },
-                h('span', { role: 'status', 'aria-live': 'polite' }, hasActiveFilters ? t('showToolsSummary', { shown: visibleTools.length }) : t('statsTotal', { count: stats.total })),
-                h('button', { type: 'button', className: 'ts-metaDisabledBtn', 'aria-pressed': statusFilter === 'disabled', title: scopeDisabledTip, onClick: () => setStatusFilter(prev => (prev === 'disabled' ? 'all' : 'disabled')) }, t('metaDisabledCount', { count: scopeDisabledCount })),
+                h('span', { role: 'status', 'aria-live': 'polite' }, t('statsTotal', { count: visibleTools.length })),
                 sourceFilter !== 'all' && sourcesList ? (() => {
                   const sf = sourcesList.find(s => s.key === sourceFilter)
                   return sf ? filterTag('src', t('filterSourcePrefix', { label: sourceLabel(sf) }), () => setSourceFilter('all')) : null
                 })() : null,
-                presetFilter !== 'all' ? filterTag('pre', t('filterPresetPrefix', { label: presetFilterDisplayLabel(presetFilter) }), () => setPresetFilter('all')) : null,
                 hasActiveFilters ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', style: { height: 24, padding: '0 6px' }, onClick: clearFilters }, t('clearFilters')) : null),
               h('div', { className: 'ts-metaActions' },
                 anyVisibleExpanded ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(true) }, t('collapseAllGroups')) : null,
-                anyVisibleCollapsed ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(false) }, t('expandAllGroups')) : null,
-                stats.disabled > 0 ? h('button', { type: 'button', className: 'ts-btn ts-btn--accent', disabled: snap.busyBulk, title: t('enableAllHint'), onClick: () => store.resetAll() }, t('enableAll') + ' (' + stats.disabled + ')') : null))) : null,
-          presetFilter === '__none__' ? h('div', { className: 'ts-hintBox', role: 'note' }, t('unassignedHintText')) : null,
+                anyVisibleCollapsed ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(false) }, t('expandAllGroups')) : null))) : null,
           snap.status === 'loading' || (snap.status === 'idle' && !snap.data)
             ? h('div', { className: 'ts-stateBox', role: 'status' }, h('p', null, t('loading')))
             : isInitialError
               ? h('div', { className: 'ts-stateBox', role: 'alert' }, h('h3', null, t('loadError')), h('p', null, t('loadFailedReason', { reason: snap.loadError || '' })), h('button', { type: 'button', className: 'ts-btn', onClick: () => store.refresh({ force: true }) }, t('retry')))
               : groups.length === 0
-                ? h('div', { className: 'ts-stateBox', role: 'status' }, h('h3', null, t('emptyTitle')), h('p', null, t('emptyDesc')), hasActiveFilters ? h('button', { type: 'button', className: 'ts-btn', onClick: clearFilters }, t('clearFilters')) : null)
+                ? (() => {
+                    const presetEmpty = !hasActiveFilters && activePreset !== null
+                    return h('div', { className: 'ts-stateBox', role: 'status' },
+                      h('h3', null, t(presetEmpty ? 'emptyPresetTitle' : 'emptyTitle')),
+                      h('p', null, t(presetEmpty ? 'emptyPresetDesc' : 'emptyDesc')),
+                      hasActiveFilters
+                        ? h('button', { type: 'button', className: 'ts-btn', onClick: clearFilters }, t('clearFilters'))
+                        : (presetEmpty && defaultPresetId !== null && activePreset !== defaultPresetId
+                            ? h('button', { type: 'button', className: 'ts-btn', onClick: () => setPresetFilter(defaultPresetId) }, t('backToDefaultPreset'))
+                            : null))
+                  })()
                 : groups.map(g => {
                     const collapsed = isGroupCollapsed(g.key)
                     return h('section', { key: g.key, className: 'ts-group', 'data-group-key': g.key },

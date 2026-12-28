@@ -382,22 +382,31 @@ export async function apply(ctx) {
     return original
   }
 
+  // Snapshot attribution must see disabled tools too: the original getAll() reads
+  // this.visible(), so without a bypass a disabled tool would vanish from every
+  // non-PTC preset (only the PTC branch reads origVisible directly).
+  let bypassDisabledFilter = 0
+  const withoutDisabledFilter = (fn) => {
+    bypassDisabledFilter++
+    try { return fn() } finally { bypassDisabledFilter-- }
+  }
+
   const origVisible = patchMethod(rawTools, 'visible', (orig) => function (scope) {
     const map = orig.call(this, scope)
-    if (!shared.disabled.size || !map || typeof map[Symbol.iterator] !== 'function') return map
+    if (bypassDisabledFilter || !shared.disabled.size || !map || typeof map[Symbol.iterator] !== 'function') return map
     const next = new Map(map)
     for (const key of shared.disabled) next.delete(key)
     return next
   })
   const origGetRegistration = patchMethod(rawTools, 'getRegistration', (orig) => function (name, scope) {
-    return shared.disabled.has(name) ? undefined : orig.call(this, name, scope)
+    return !bypassDisabledFilter && shared.disabled.has(name) ? undefined : orig.call(this, name, scope)
   })
   const origGet = patchMethod(rawTools, 'get', (orig) => function (name, scope) {
-    return shared.disabled.has(name) ? undefined : orig.call(this, name, scope)
+    return !bypassDisabledFilter && shared.disabled.has(name) ? undefined : orig.call(this, name, scope)
   })
   const origGetAll = patchMethod(rawTools, 'getAll', (orig) => function (scope) {
     const list = orig.call(this, scope)
-    return shared.disabled.size && Array.isArray(list) ? list.filter(t => t && !shared.disabled.has(t.name)) : list
+    return !bypassDisabledFilter && shared.disabled.size && Array.isArray(list) ? list.filter(t => t && !shared.disabled.has(t.name)) : list
   })
 
   patchMethod(rawTools, 'register', (orig) => function (tool) {
@@ -800,7 +809,7 @@ export async function apply(ctx) {
     const globalCandidates = [...new Set([...rootEntries, ...allPresetEntriesSet])]
 
     // 1. Global visible tools
-    try { recordMap(origVisible ? origVisible.call(rawTools, undefined) : null, { globalLayer: true, candidateEntries: globalCandidates }) }
+    try { recordMap(withoutDisabledFilter(() => (origVisible ? origVisible.call(rawTools, undefined) : null)), { globalLayer: true, candidateEntries: globalCandidates }) }
     catch (err) { warn(`global visible read failed: ${err?.message || err}`) }
 
     // 2. Preset scopes in parallel (acquireScope leases are concurrency-safe; sync Map writes are atomic)
@@ -829,7 +838,7 @@ export async function apply(ctx) {
           }
           presetIsPtc.set(preset.id, ptcRoot)
           let declared = null
-          try { declared = origGetAll ? origGetAll.call(rawTools, scopeKey) || null : null } catch { /* root unavailable */ }
+          try { declared = withoutDisabledFilter(() => (origGetAll ? origGetAll.call(rawTools, scopeKey) || null : null)) } catch { /* root unavailable */ }
           if (!ptcRoot && allowNames) {
             // A native root with an `allow` list declares exactly those names to the model. Their
             // definitions are usually agent-gated (an AgentToolRegistry inside preset layers never
@@ -839,7 +848,7 @@ export async function apply(ctx) {
             if (!ptcRoot && declared && declared.length) {
               for (const def of declared) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries })
             } else {
-              const scopeMap = origVisible ? origVisible.call(rawTools, scopeKey) : null
+              const scopeMap = withoutDisabledFilter(() => (origVisible ? origVisible.call(rawTools, scopeKey) : null))
               const seenInScope = new Set()
               if (scopeMap?.values) {
                 const defs = []
@@ -884,15 +893,15 @@ export async function apply(ctx) {
         // exactly getAll(agent) to the model (an allow-listed or inherited native root).
         let declaredAgent = null
         if (livePresetId !== undefined && presetIsPtc.get(livePresetId) === false && origGetAll) {
-          try { declaredAgent = origGetAll.call(rawTools, agent) || null } catch { /* root unavailable */ }
+          try { declaredAgent = withoutDisabledFilter(() => origGetAll.call(rawTools, agent) || null) } catch { /* root unavailable */ }
         }
         if (declaredAgent && declaredAgent.length) {
           for (const def of declaredAgent) recordDef(def, { agentSeen: true, agentPresetId: livePresetId, candidateEntries: agentCandidates })
         } else {
           const seenInAgent = new Map()
           const collectAgentMap = (map) => { for (const cand of map?.values?.() || []) { const defs = []; extractDefinitions(cand, defs); for (const d of defs) if (d && typeof d.name === 'string' && !seenInAgent.has(d.name)) seenInAgent.set(d.name, d) } }
-          if (origVisible) collectAgentMap(origVisible.call(rawTools, agent))
-          if (origGetAll) try { for (const def of origGetAll.call(rawTools, agent) || []) if (def?.name && !seenInAgent.has(def.name)) seenInAgent.set(def.name, def) } catch { /* ignore */ }
+          if (origVisible) withoutDisabledFilter(() => collectAgentMap(origVisible.call(rawTools, agent)))
+          if (origGetAll) try { withoutDisabledFilter(() => { for (const def of origGetAll.call(rawTools, agent) || []) if (def?.name && !seenInAgent.has(def.name)) seenInAgent.set(def.name, def) }) } catch { /* ignore */ }
           for (const def of seenInAgent.values()) recordDef(def, { agentSeen: true, agentPresetId: livePresetId, candidateEntries: agentCandidates })
         }
       } catch { /* ignore single agent failure */ }
