@@ -841,20 +841,37 @@ export async function apply(ctx) {
             // appears in a preset-scope view), so attribute them from the completed inventory below.
             allowPresets.push([preset.id, allowNames])
             dbg.derived = 'deferred-to-inventory'
-          } else if (!ptcRoot && declared && declared.length) {
-            for (const def of declared) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries })
           } else {
-            const scopeMap = origVisible ? origVisible.call(rawTools, scopeKey) : null
-            const seenInScope = new Set()
-            if (scopeMap?.values) {
-              dbg.visible = [...scopeMap.keys()]
-              const defs = []
-              for (const cand of scopeMap.values()) extractDefinitions(cand, defs)
-              for (const d of defs) { seenInScope.add(d.name); recordDef(d, { presetId: preset.id, candidateEntries: combinedEntries }) }
+            if (!ptcRoot && declared && declared.length) {
+              for (const def of declared) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries })
+            } else {
+              const scopeMap = origVisible ? origVisible.call(rawTools, scopeKey) : null
+              const seenInScope = new Set()
+              if (scopeMap?.values) {
+                dbg.visible = [...scopeMap.keys()]
+                const defs = []
+                for (const cand of scopeMap.values()) extractDefinitions(cand, defs)
+                for (const d of defs) { seenInScope.add(d.name); recordDef(d, { presetId: preset.id, candidateEntries: combinedEntries }) }
+              }
+              if (declared) for (const def of declared) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries })
+              const layer = rawTools.layers?.peek?.(scopeKey)
+              if (layer?.tools) for (const name of layer.tools.keys()) if (!seenInScope.has(name)) recordDef(layer.tools.get(name), { presetId: preset.id, candidateEntries: pTreeEntries })
             }
-            if (declared) for (const def of declared) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries })
-            const layer = rawTools.layers?.peek?.(scopeKey)
-            if (layer?.tools) for (const name of layer.tools.keys()) if (!seenInScope.has(name)) recordDef(layer.tools.get(name), { presetId: preset.id, candidateEntries: pTreeEntries })
+            // Names the preset layer's includes offer only unscoped: agent-gated tools (an
+            // AgentToolRegistry inside this preset's tree, e.g. the web tools) never appear in any
+            // scoped view, yet a session in this preset reaches them at runtime. The layer's
+            // include table still offers every entry unscoped, so harvest them here.
+            try {
+              const layer = rawTools.layers?.peek?.(scopeKey)
+              if (layer) {
+                const offered = []
+                for (const name of layer.names()) {
+                  const def = layer.candidate(name, undefined)
+                  if (def && typeof def.name === 'string') { recordDef(def, { presetId: preset.id, candidateEntries: pTreeEntries }); offered.push(name) }
+                }
+                dbg.offered = offered
+              }
+            } catch (err) { dbg.offeredError = String(err?.message || err) }
           }
         } catch (err) {
           dbg.error = String(err?.message || err)
