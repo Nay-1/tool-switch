@@ -804,6 +804,7 @@ export async function apply(ctx) {
     catch (err) { warn(`global visible read failed: ${err?.message || err}`) }
 
     // 2. Preset scopes in parallel (acquireScope leases are concurrency-safe; sync Map writes are atomic)
+    const presetIsPtc = new Map()
     if (agentPresets && typeof agentPresets.acquireScope === 'function') {
       await Promise.all(presetsRoster.map(async (preset) => {
         let lease
@@ -815,16 +816,27 @@ export async function apply(ctx) {
           const pTreeEntries = collectEntries(gen?.mount?.tree)
           for (const e of pTreeEntries) { allPresetEntriesSet.add(e); recordPkgPreset(normalizePackageName(e.options?.name), preset.id) }
           const combinedEntries = [...new Set([...pTreeEntries, ...rootEntries])]
-          const scopeMap = origVisible ? origVisible.call(rawTools, scopeKey) : null
-          const seenInScope = new Set()
-          if (scopeMap?.values) {
-            const defs = []
-            for (const cand of scopeMap.values()) extractDefinitions(cand, defs)
-            for (const d of defs) { seenInScope.add(d.name); recordDef(d, { presetId: preset.id, candidateEntries: combinedEntries }) }
+          // A PTC root binds every visible registration inside programs (run_code sub-calls), so its
+          // preset reaches everything visible(scope). Any other root — a native registry with an
+          // `allow` list, or the inherited unscoped one — declares exactly getAll(scope) to the model.
+          const ptcRoot = pTreeEntries.some(e => e?.options?.name === '@deepseek-ai/dsh-tool-registry-ptc')
+          presetIsPtc.set(preset.id, ptcRoot)
+          let declared = null
+          try { declared = origGetAll ? origGetAll.call(rawTools, scopeKey) || null : null } catch { /* root unavailable */ }
+          if (!ptcRoot && declared) {
+            for (const def of declared) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries })
+          } else {
+            const scopeMap = origVisible ? origVisible.call(rawTools, scopeKey) : null
+            const seenInScope = new Set()
+            if (scopeMap?.values) {
+              const defs = []
+              for (const cand of scopeMap.values()) extractDefinitions(cand, defs)
+              for (const d of defs) { seenInScope.add(d.name); recordDef(d, { presetId: preset.id, candidateEntries: combinedEntries }) }
+            }
+            if (declared) for (const def of declared) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries })
+            const layer = rawTools.layers?.peek?.(scopeKey)
+            if (layer?.tools) for (const name of layer.tools.keys()) if (!seenInScope.has(name)) recordDef(layer.tools.get(name), { presetId: preset.id, candidateEntries: pTreeEntries })
           }
-          try { for (const def of origGetAll ? origGetAll.call(rawTools, scopeKey) || [] : []) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries }) } catch { /* root unavailable */ }
-          const layer = rawTools.layers?.peek?.(scopeKey)
-          if (layer?.tools) for (const name of layer.tools.keys()) if (!seenInScope.has(name)) recordDef(layer.tools.get(name), { presetId: preset.id, candidateEntries: pTreeEntries })
         } catch (err) {
           warn(`preset scope read failed for ${preset.id}: ${err?.message || err}`)
         } finally {
@@ -841,11 +853,21 @@ export async function apply(ctx) {
       try {
         let livePresetId
         try { livePresetId = agentPresets?.composedPreset?.(agent.ctx) || undefined } catch { /* ignore */ }
-        const seenInAgent = new Map()
-        const collectAgentMap = (map) => { for (const cand of map?.values?.() || []) { const defs = []; extractDefinitions(cand, defs); for (const d of defs) if (d && typeof d.name === 'string' && !seenInAgent.has(d.name)) seenInAgent.set(d.name, d) } }
-        if (origVisible) collectAgentMap(origVisible.call(rawTools, agent))
-        if (origGetAll) try { for (const def of origGetAll.call(rawTools, agent) || []) if (def?.name && !seenInAgent.has(def.name)) seenInAgent.set(def.name, def) } catch { /* ignore */ }
-        for (const def of seenInAgent.values()) recordDef(def, { agentSeen: true, agentPresetId: livePresetId, candidateEntries: agentCandidates })
+        // Same rule as preset scopes: a session whose preset uses a non-PTC root declares
+        // exactly getAll(agent) to the model (an allow-listed or inherited native root).
+        let declaredAgent = null
+        if (livePresetId !== undefined && presetIsPtc.get(livePresetId) === false && origGetAll) {
+          try { declaredAgent = origGetAll.call(rawTools, agent) || null } catch { /* root unavailable */ }
+        }
+        if (declaredAgent) {
+          for (const def of declaredAgent) recordDef(def, { agentSeen: true, agentPresetId: livePresetId, candidateEntries: agentCandidates })
+        } else {
+          const seenInAgent = new Map()
+          const collectAgentMap = (map) => { for (const cand of map?.values?.() || []) { const defs = []; extractDefinitions(cand, defs); for (const d of defs) if (d && typeof d.name === 'string' && !seenInAgent.has(d.name)) seenInAgent.set(d.name, d) } }
+          if (origVisible) collectAgentMap(origVisible.call(rawTools, agent))
+          if (origGetAll) try { for (const def of origGetAll.call(rawTools, agent) || []) if (def?.name && !seenInAgent.has(def.name)) seenInAgent.set(def.name, def) } catch { /* ignore */ }
+          for (const def of seenInAgent.values()) recordDef(def, { agentSeen: true, agentPresetId: livePresetId, candidateEntries: agentCandidates })
+        }
       } catch { /* ignore single agent failure */ }
     }
 
