@@ -77,6 +77,7 @@ window.__ModuleLoader__.load({
       emptyPresetTitle: '该预设下没有可见工具',
       emptyPresetDesc: '可以在顶部「预设」下拉切换到其他预设查看工具。',
       backToDefaultPreset: '回到默认预设',
+      viewDisabledTools: '查看已禁用工具',
       clearFilters: '清除筛选',
       collapseAllGroups: '收起全部组',
       expandAllGroups: '展开全部组',
@@ -184,6 +185,7 @@ window.__ModuleLoader__.load({
       emptyPresetTitle: 'No tools visible in this preset',
       emptyPresetDesc: 'Use the preset dropdown above to switch to another preset.',
       backToDefaultPreset: 'Back to default preset',
+      viewDisabledTools: 'View disabled tools',
       clearFilters: 'Clear filters',
       collapseAllGroups: 'Collapse groups',
       expandAllGroups: 'Expand groups',
@@ -916,6 +918,7 @@ color: var(--dsw-alias-label-secondary);
     const KINDS = ['mcp', 'plugin', 'builtin', 'runtime']
     const KIND_LABEL_KEY = { mcp: 'kindMcp', plugin: 'kindPlugin', builtin: 'kindBuiltin' }
     const PRESET_I18N_KEY = { standard: 'presetStandard', ptc: 'presetPtc', minimal: 'presetMinimal', cordis: 'presetCordis', chat: 'presetChat' }
+    const DEFAULT_STATUS_FILTER = 'enabled'
     const DOT_COLOR = { mcp: 'var(--dsw-alias-state-business-primary)', plugin: 'var(--dsw-alias-state-success-primary)' }
     const SR_ONLY_STYLE = { position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0 }
     const FONT_INHERIT = { fontFamily: 'inherit' }
@@ -1184,7 +1187,7 @@ color: var(--dsw-alias-label-secondary);
 
       const [query, setQuery] = useState('')
       const [groupBy, setGroupBy] = useState('source')
-      const [statusFilter, setStatusFilter] = useState('all')
+      const [statusFilter, setStatusFilter] = useState(DEFAULT_STATUS_FILTER)
       const [sourceFilter, setSourceFilter] = useState('all')
       const [categoryFilter, setCategoryFilter] = useState('all')
       const [kindFilter, setKindFilter] = useState('all')
@@ -1261,7 +1264,7 @@ color: var(--dsw-alias-label-secondary);
       }, [presetFilter, presetFilterOptions])
       const trimmedQuery = query.trim().toLowerCase()
       const queryHasText = query.trim() !== ''
-      const hasActiveFilters = queryHasText || statusFilter !== 'all' || sourceFilter !== 'all' || categoryFilter !== 'all' || kindFilter !== 'all'
+      const hasActiveFilters = queryHasText || statusFilter !== DEFAULT_STATUS_FILTER || sourceFilter !== 'all' || categoryFilter !== 'all' || kindFilter !== 'all'
 
       useEffect(() => {
         setGroupFold({ defaultCollapsed: true, searchExpanded: queryHasText, overrides: {} })
@@ -1273,7 +1276,7 @@ color: var(--dsw-alias-label-secondary);
       }, [groupFold])
 
       const clearFilters = useCallback(() => {
-        setQuery(''); setStatusFilter('all'); setSourceFilter('all'); setCategoryFilter('all'); setKindFilter('all')
+        setQuery(''); setStatusFilter(DEFAULT_STATUS_FILTER); setSourceFilter('all'); setCategoryFilter('all'); setKindFilter('all')
       }, [])
 
       // Single pass computes visible tools, facet counts, and in-view disabled count together.
@@ -1481,7 +1484,7 @@ color: var(--dsw-alias-label-secondary);
                 disabledInScope > 0 || statusFilter === 'disabled' ? h('button', {
                   type: 'button', className: 'ts-metaDisabledBtn', 'aria-pressed': statusFilter === 'disabled',
                   title: t('metaDisabledTipAll'),
-                  onClick: () => setStatusFilter(prev => (prev === 'disabled' ? 'all' : 'disabled')),
+                  onClick: () => setStatusFilter(prev => (prev === 'disabled' ? DEFAULT_STATUS_FILTER : 'disabled')),
                 }, t('metaDisabledCount', { count: disabledInScope })) : null)))),
         !isInitialError && snap.actionError ? h('div', { className: 'ts-banner', role: 'status' },
           h('span', null, t('actionFailed', { reason: snap.actionError })),
@@ -1539,9 +1542,11 @@ color: var(--dsw-alias-label-secondary);
                       h('p', null, t(presetEmpty ? 'emptyPresetDesc' : 'emptyDesc')),
                       hasActiveFilters
                         ? h('button', { type: 'button', className: 'ts-btn', onClick: clearFilters }, t('clearFilters'))
-                        : (presetEmpty && defaultPresetId !== null && activePreset !== defaultPresetId
-                            ? h('button', { type: 'button', className: 'ts-btn', onClick: () => setPresetFilter(defaultPresetId) }, t('backToDefaultPreset'))
-                            : null))
+                        : (presetEmpty && disabledInScope > 0
+                            ? h('button', { type: 'button', className: 'ts-btn', onClick: () => setStatusFilter('disabled') }, t('viewDisabledTools'))
+                            : (presetEmpty && defaultPresetId !== null && activePreset !== defaultPresetId
+                                ? h('button', { type: 'button', className: 'ts-btn', onClick: () => setPresetFilter(defaultPresetId) }, t('backToDefaultPreset'))
+                                : null)))
                   })()
                 : groups.map(g => {
                     const collapsed = isGroupCollapsed(g.key)

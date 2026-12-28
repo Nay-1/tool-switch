@@ -962,6 +962,9 @@ export async function apply(ctx) {
     const tools = []
     const presetIds = presetsRoster.map(p => p.id)
     for (const name of sortedNames) {
+      // The agent-team shared task tools are not bound to any preset; the panel
+      // intentionally omits them from its default preset views.
+      if (TEAM_TOOL_NAMES.has(name)) continue
       const info = toolsByName.get(name)
       let origin = resolvedOrigin.get(name)
       const primarySource = buildSourceObject(origin, name)
