@@ -750,7 +750,7 @@ export async function apply(ctx) {
     return JSON.stringify([
       data.tools.map(t => [t.name, t.category, t.source.key, t.summary, t.presets.join(','), t.modelVisibleNow ? 1 : 0, t.featureGate || '']),
       data.featureGates || null,
-      data.ptcDirect?.description || '',
+      data.ptcDirect?.summary || '',
     ])
   }
 
@@ -1008,14 +1008,12 @@ export async function apply(ctx) {
     }))
 
     const tools = []
+    let ptcDirect = null
     const presetIds = presetsRoster.map(p => p.id)
     for (const name of sortedNames) {
       // Conditionally activated tools (document_*, exit_plan_mode, team_task_*) are explained
       // in the panel's info card and never listed, even when a live session has activated them.
       if (CONDITIONAL_GATED_TOOL_NAMES.has(name)) continue
-      // PTC's direct wrapper tool is not one of the tools callable inside run_code programs;
-      // the panel lists the inner callable set only so its count matches what run_code exposes.
-      if (name === 'run_code') continue
       const info = toolsByName.get(name)
       let origin = resolvedOrigin.get(name)
       const primarySource = buildSourceObject(origin, name)
@@ -1040,9 +1038,10 @@ export async function apply(ctx) {
       }
 
       const isTeamTool = sourceObj.packageName === '@deepseek-ai/dsh-tool-agent-team' || TEAM_TOOL_NAMES.has(name)
-      tools.push({
+      const entry = {
         name,
-        summary: summarize(info.def?.description),
+        // run_code is shown as its own direct-declaration row, so keep its full description there.
+        summary: name === 'run_code' ? (info.def?.description || '') : summarize(info.def?.description),
         category: categorizeTool(name, sourceObj.kind),
         enabled,
         modelVisibleNow,
@@ -1054,7 +1053,11 @@ export async function apply(ctx) {
         agentDynamic: info.agentCount > 0 && info.presetSet.size === 0 && !info.globalVisible,
         agentCount: info.agentCount,
         unloaded,
-      })
+      }
+      // PTC's direct wrapper tool is not one of the tools callable inside run_code programs;
+      // expose it separately as the PTC direct tool so the callable tool count stays accurate.
+      if (name === 'run_code') { ptcDirect = { ...entry, ptcDirect: true }; continue }
+      tools.push(entry)
     }
 
     const sourcesMap = new Map()
@@ -1072,10 +1075,6 @@ export async function apply(ctx) {
     const defs = new Map()
     for (const [name, info] of toolsByName) if (info.def) defs.set(name, info.def)
     snapshotDefs = defs
-    const ptcDirectInfo = toolsByName.get('run_code')
-    const ptcDirect = ptcDirectInfo?.def
-      ? { name: 'run_code', description: ptcDirectInfo.def.description || '' }
-      : null
 
     return {
       categories: CATEGORY_ORDER,

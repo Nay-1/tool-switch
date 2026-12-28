@@ -20,8 +20,10 @@ window.__ModuleLoader__.load({
       presetSelectLabel: '选择预设',
       defaultPresetTag: '默认预设',
       presetViewHint: '切换预设查看该预设下可见的工具。开关按工具名全局生效。',
-      ptcViewHint: 'PTC 预设下模型只直接声明 run_code（不在本列表管理）；本列表展示的是 run_code 程序内可调用的工具。',
-      ptcDirectBadge: '直接声明工具',
+      ptcViewHint: 'PTC 预设下模型只直接声明 run_code（单独展示，不计入下方可调用工具）；本列表展示的是 run_code 程序内可调用的工具。',
+      ptcDirectSection: '直接声明工具',
+      ptcDirectSectionSub: 'PTC 根工具 · 不在下方可调用工具计数内',
+      ptcDirectScope: '模型直接声明 · PTC',
       condTitle: '条件工具说明',
       condDoc: 'document_* 3 个工具需加载 office 技能后才可用（仅「标准」「PTC」预设）',
       condPlan: 'exit_plan_mode 需进入计划模式后才可用（仅「标准」「PTC」「创造」预设）',
@@ -136,8 +138,10 @@ window.__ModuleLoader__.load({
       presetSelectLabel: 'Select preset',
       defaultPresetTag: 'Default preset',
       presetViewHint: 'Switch presets to view tools visible in that preset. Switches apply globally.',
-      ptcViewHint: 'In the PTC preset the model directly declares only run_code (not managed here); this list shows the tools callable inside run_code programs.',
-      ptcDirectBadge: 'Directly declared tool',
+      ptcViewHint: 'In the PTC preset the model directly declares only run_code (shown separately, not counted among callable tools); this list shows the tools callable inside run_code programs.',
+      ptcDirectSection: 'Directly declared tool',
+      ptcDirectSectionSub: 'PTC root tool · not counted among the callable tools below',
+      ptcDirectScope: 'Directly declared · PTC',
       condTitle: 'Conditional tools',
       condDoc: 'document_* (3 tools) require the office skill (Standard / PTC presets only)',
       condPlan: 'exit_plan_mode requires plan mode (Standard / PTC / Creator presets only)',
@@ -690,41 +694,15 @@ border-radius: 8px;
 padding: 9px 12px;
 margin: 0 0 14px 0;
 }
-.ts-directTool {
-margin-top: 8px;
-padding-top: 8px;
-border-top: 1px solid var(--dsw-alias-border-l3);
-}
-.ts-directHead {
+.ts-groupTitleStatic {
 display: flex;
 align-items: center;
+gap: 8px;
+min-width: 0;
+flex: 1 1 200px;
 flex-wrap: wrap;
-gap: 6px;
-margin-bottom: 4px;
-}
-.ts-directBadge {
-display: inline-flex;
-align-items: center;
-height: 18px;
-padding: 0 6px;
-border-radius: 4px;
-border: 1px solid var(--dsw-alias-border-l3);
-background: var(--dsw-alias-bg-layer-2);
-font-size: 10.5px;
-color: var(--dsw-alias-label-secondary);
-}
-.ts-directName {
-font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);
-font-size: 12px;
+padding: 4px 2px;
 color: var(--dsw-alias-label-primary);
-}
-.ts-directDesc {
-margin: 0;
-font-size: 12px;
-line-height: 1.7;
-color: var(--dsw-alias-label-secondary);
-white-space: pre-wrap;
-overflow-wrap: anywhere;
 }
 .ts-subBlock {
 display: flex;
@@ -1227,15 +1205,16 @@ color: var(--dsw-alias-label-secondary);
       h('span', { className: 'ts-detailVal', style: mono ? undefined : FONT_INHERIT }, value))
 
     function ToolRow(props) {
-      const { tool, pending, bulkBusy, expanded, schemaEntry, groupBy, categoryFilter, t, presetCount, sourceText, categoryLabel, agentTeamGate, onToggleTool, onToggleDetail, onLoadSchema, onJumpSource, onJumpCategory, presetLabel } = props
+      const { tool, pending, bulkBusy, expanded, schemaEntry, groupBy, categoryFilter, t, presetCount, sourceText, categoryLabel, agentTeamGate, readOnly, onToggleTool, onToggleDetail, onLoadSchema, onJumpSource, onJumpCategory, presetLabel } = props
       const s = tool.source
       const alt = tool.altPackages && tool.altPackages.length
       const scopeHint = tool.unloaded ? ''
-        : tool.featureGate === 'agent-team' ? (tool.modelVisibleNow ? t('teamGateOnHint') : t('teamGateOffHint'))
-          : !tool.modelVisibleNow ? t('notVisibleNowHint')
-            : tool.agentDynamic ? t('agentDynamicScope')
-              : (tool.globalVisible && (presetCount === 0 || tool.presets.length === presetCount)) ? ''
-                : (tool.presets.length ? t('presetsScope', { count: tool.presets.length }) : '')
+        : tool.ptcDirect ? t('ptcDirectScope')
+          : tool.featureGate === 'agent-team' ? (tool.modelVisibleNow ? t('teamGateOnHint') : t('teamGateOffHint'))
+            : !tool.modelVisibleNow ? t('notVisibleNowHint')
+              : tool.agentDynamic ? t('agentDynamicScope')
+                : (tool.globalVisible && (presetCount === 0 || tool.presets.length === presetCount)) ? ''
+                  : (tool.presets.length ? t('presetsScope', { count: tool.presets.length }) : '')
       const scopeAccent = !tool.unloaded && (tool.featureGate === 'agent-team' ? !tool.modelVisibleNow : tool.modelVisibleNow === false)
       const srcTitle = [
         s.pluginTitle ? s.pluginTitle + ' (' + (s.packageName || s.label) + ')' : (s.packageName || s.label),
@@ -1249,12 +1228,12 @@ color: var(--dsw-alias-label-secondary);
         s.kind === 'mcp' ? h('span', { key: 'mcp', className: 'ts-sourceKindTag' }, 'MCP') : null,
         alt ? h('span', { key: 'alt', className: 'ts-sourceKindTag' }, '+' + tool.altPackages.length) : null,
       ]
-      const sourceInteractive = groupBy !== 'source'
+      const sourceInteractive = !readOnly && groupBy !== 'source'
       const sourceProps = {
         className: 'ts-sourceBadge ' + (sourceInteractive ? 'ts-sourceBadge--btn' : 'ts-sourceBadge--static'),
         title: sourceInteractive ? t('filterSourceTip', { name: sourceText }) + '\n' + srcTitle : srcTitle,
       }
-      const categoryInteractive = !(groupBy === 'category' && categoryFilter === tool.category)
+      const categoryInteractive = !readOnly && !(groupBy === 'category' && categoryFilter === tool.category)
 
       let detail = null
       if (expanded) {
@@ -1262,6 +1241,7 @@ color: var(--dsw-alias-label-secondary);
         const descText = st?.data?.description || (st?.loading ? t('schemaLoading') : (tool.summary || t('noDescription')))
         let scopeVal
         if (tool.unloaded) scopeVal = t('unloadedBadge')
+        else if (tool.ptcDirect) scopeVal = t('ptcDirectScope')
         else if (tool.featureGate === 'agent-team') scopeVal = t(tool.modelVisibleNow ? 'teamGateOnDetail' : 'teamGateOffDetail')
         else if (!tool.modelVisibleNow) scopeVal = t('notVisibleNowHint')
         else if (tool.globalVisible && (presetCount === 0 || tool.presets.length === presetCount)) scopeVal = t('globalScope')
@@ -1293,7 +1273,7 @@ color: var(--dsw-alias-label-secondary);
             h(Chevron, { open: expanded }),
             h('span', { className: 'ts-toolName' }, tool.name),
             tool.unloaded ? h('span', { className: 'ts-unloadedTag' }, t('unloadedBadge')) : null),
-          h('div', { className: 'ts-rowControls' },
+          readOnly ? null : h('div', { className: 'ts-rowControls' },
             h('span', { className: 'ts-stateLabel' }, t(tool.enabled ? 'enabledLabel' : 'disabledLabel')),
             h(SwitchControl, { checked: tool.enabled, disabled: pending || bulkBusy, label: t('toggleAria', { name: tool.name }), title: t(tool.enabled ? 'switchOnTooltip' : 'switchOffTooltip'), onChange: (next) => onToggleTool(tool.name, next) }))),
         h('div', { className: 'ts-badges' },
@@ -1671,13 +1651,36 @@ color: var(--dsw-alias-label-secondary);
               h('div', { className: 'ts-metaActions' },
                 anyVisibleExpanded ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(true) }, t('collapseAllGroups')) : null,
                 anyVisibleCollapsed ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(false) }, t('expandAllGroups')) : null))) : null,
-          activePreset === 'ptc' ? h('div', { className: 'ts-hintBox', role: 'note' },
-            h('div', null, t('ptcViewHint')),
-            ptcDirect ? h('div', { className: 'ts-directTool' },
-              h('div', { className: 'ts-directHead' },
-                h('span', { className: 'ts-directBadge' }, t('ptcDirectBadge')),
-                h('code', { className: 'ts-directName' }, ptcDirect.name)),
-              h('p', { className: 'ts-directDesc' }, ptcDirect.description || t('noDescription'))) : null) : null,
+          activePreset === 'ptc' ? h('div', { className: 'ts-hintBox', role: 'note' }, t('ptcViewHint')) : null,
+          activePreset === 'ptc' && ptcDirect ? h('section', { className: 'ts-group ts-group--direct' },
+            h('div', { className: 'ts-groupHead' },
+              h('div', { className: 'ts-groupTitleStatic' },
+                h('span', { className: 'ts-groupTitleText' }, t('ptcDirectSection')),
+                h('span', { className: 'ts-groupSub' }, t('ptcDirectSectionSub')))),
+            h('div', { className: 'ts-subList' },
+              h('div', { className: 'ts-groupRows' },
+                h(MemoToolRow, {
+                  key: 'ptc-direct-' + ptcDirect.name,
+                  tool: ptcDirect,
+                  readOnly: true,
+                  pending: false,
+                  bulkBusy: false,
+                  expanded: expandedTools.has(ptcDirect.name),
+                  schemaEntry: expandedTools.has(ptcDirect.name) ? schemas[ptcDirect.name] : undefined,
+                  groupBy,
+                  categoryFilter,
+                  t,
+                  presetCount,
+                  sourceText: sourceLabel(ptcDirect.source),
+                  categoryLabel: categoryLabel(ptcDirect.category),
+                  agentTeamGate: null,
+                  onToggleTool,
+                  onToggleDetail,
+                  onLoadSchema,
+                  onJumpSource: () => {},
+                  onJumpCategory: () => {},
+                  presetLabel,
+                })))) : null,
           snap.status === 'loading' || (snap.status === 'idle' && !snap.data)
             ? h('div', { className: 'ts-stateBox', role: 'status' }, h('p', null, t('loading')))
             : isInitialError
