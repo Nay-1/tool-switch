@@ -805,9 +805,12 @@ export async function apply(ctx) {
 
     // 2. Preset scopes in parallel (acquireScope leases are concurrency-safe; sync Map writes are atomic)
     const presetIsPtc = new Map()
+    const presetDebug = { at: new Date().toISOString(), presets: [], liveAgents: [] }
     if (agentPresets && typeof agentPresets.acquireScope === 'function') {
       await Promise.all(presetsRoster.map(async (preset) => {
         let lease
+        const dbg = { id: preset.id, ptc: false, allow: undefined, declared: undefined, declaredError: undefined, derived: undefined, visible: undefined, error: undefined }
+        presetDebug.presets.push(dbg)
         try {
           lease = await agentPresets.acquireScope(preset.id)
           refreshPresetMaps()
@@ -816,19 +819,38 @@ export async function apply(ctx) {
           const pTreeEntries = collectEntries(gen?.mount?.tree)
           for (const e of pTreeEntries) { allPresetEntriesSet.add(e); recordPkgPreset(normalizePackageName(e.options?.name), preset.id) }
           const combinedEntries = [...new Set([...pTreeEntries, ...rootEntries])]
-          // A PTC root binds every visible registration inside programs (run_code sub-calls), so its
-          // preset reaches everything visible(scope). Any other root — a native registry with an
-          // `allow` list, or the inherited unscoped one — declares exactly getAll(scope) to the model.
+          // What the preset's root declares to the model: a PTC root binds every registration inside
+          // programs (run_code sub-calls), a native registry with an `allow` list limits the model to
+          // those names, and any other root declares everything visible in the scope.
           const ptcRoot = pTreeEntries.some(e => e?.options?.name === '@deepseek-ai/dsh-tool-registry-ptc')
+          dbg.ptc = ptcRoot
+          let allowNames
+          for (const e of pTreeEntries) {
+            if (e?.options?.name !== '@deepseek-ai/dsh-tool-registry-native') continue
+            const allow = e.options?.config?.allow
+            if (Array.isArray(allow) && allow.length > 0) { allowNames = new Set(allow.filter(n => typeof n === 'string')); dbg.allow = [...allowNames] }
+          }
           presetIsPtc.set(preset.id, ptcRoot)
           let declared = null
-          try { declared = origGetAll ? origGetAll.call(rawTools, scopeKey) || null : null } catch { /* root unavailable */ }
-          if (!ptcRoot && declared) {
-            for (const def of declared) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries })
+          try { declared = origGetAll ? origGetAll.call(rawTools, scopeKey) || null : null } catch (err) { dbg.declaredError = String(err?.message || err) }
+          dbg.declared = declared === null ? null : declared.map(d => d?.name).filter(Boolean)
+          let useDeclared = !ptcRoot && declared && declared.length ? declared : null
+          if (!useDeclared && !ptcRoot && allowNames) {
+            // getAll() came back empty (or threw) for this root wiring; the allow list plus
+            // visible(scope) still yields the declared set directly.
+            const vis = origVisible ? origVisible.call(rawTools, scopeKey) : null
+            const defs = []
+            if (vis?.values) for (const cand of vis.values()) extractDefinitions(cand, defs)
+            useDeclared = defs.filter(d => d && allowNames.has(d.name))
+            dbg.derived = useDeclared.map(d => d.name)
+          }
+          if (useDeclared) {
+            for (const def of useDeclared) recordDef(def, { presetId: preset.id, candidateEntries: combinedEntries.length ? combinedEntries : rootEntries })
           } else {
             const scopeMap = origVisible ? origVisible.call(rawTools, scopeKey) : null
             const seenInScope = new Set()
             if (scopeMap?.values) {
+              dbg.visible = [...scopeMap.keys()]
               const defs = []
               for (const cand of scopeMap.values()) extractDefinitions(cand, defs)
               for (const d of defs) { seenInScope.add(d.name); recordDef(d, { presetId: preset.id, candidateEntries: combinedEntries }) }
@@ -838,6 +860,7 @@ export async function apply(ctx) {
             if (layer?.tools) for (const name of layer.tools.keys()) if (!seenInScope.has(name)) recordDef(layer.tools.get(name), { presetId: preset.id, candidateEntries: pTreeEntries })
           }
         } catch (err) {
+          dbg.error = String(err?.message || err)
           warn(`preset scope read failed for ${preset.id}: ${err?.message || err}`)
         } finally {
           if (lease) { try { await lease[Symbol.asyncDispose]?.() } catch { /* ignore */ } }
@@ -850,16 +873,20 @@ export async function apply(ctx) {
     let liveAgents = []
     try { liveAgents = agentsSvc?.list?.() || [] } catch { liveAgents = [] }
     for (const agent of liveAgents) {
+      const dbg = { preset: undefined, declaredAgent: undefined }
+      presetDebug.liveAgents.push(dbg)
       try {
         let livePresetId
         try { livePresetId = agentPresets?.composedPreset?.(agent.ctx) || undefined } catch { /* ignore */ }
+        dbg.preset = livePresetId
         // Same rule as preset scopes: a session whose preset uses a non-PTC root declares
         // exactly getAll(agent) to the model (an allow-listed or inherited native root).
         let declaredAgent = null
         if (livePresetId !== undefined && presetIsPtc.get(livePresetId) === false && origGetAll) {
           try { declaredAgent = origGetAll.call(rawTools, agent) || null } catch { /* root unavailable */ }
         }
-        if (declaredAgent) {
+        dbg.declaredAgent = declaredAgent === null ? null : declaredAgent.map(d => d?.name).filter(Boolean)
+        if (declaredAgent && declaredAgent.length) {
           for (const def of declaredAgent) recordDef(def, { agentSeen: true, agentPresetId: livePresetId, candidateEntries: agentCandidates })
         } else {
           const seenInAgent = new Map()
@@ -870,6 +897,7 @@ export async function apply(ctx) {
         }
       } catch { /* ignore single agent failure */ }
     }
+    try { await writeFile(path.join(stateDir, 'debug.json'), JSON.stringify(presetDebug, null, 2) + '\n', 'utf8') } catch { /* ignore */ }
 
     // Session-level feature gate info (native 智能体团队协作 toggle)
     const agentTeamsSvc = getRawService(ctx, 'agentTeams')
