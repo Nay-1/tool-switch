@@ -20,6 +20,8 @@ window.__ModuleLoader__.load({
       presetSelectLabel: '选择预设',
       defaultPresetTag: '默认预设',
       presetViewHint: '切换预设查看该预设下可见的工具。开关按工具名全局生效。',
+      ptcViewHint: 'PTC 预设下模型只直接声明 run_code；本列表展示的是 run_code 程序内可调用的工具。',
+      conditionalToolsHint: '条件工具说明：document_convert、document_recalculate、document_render 需加载 office 技能后才会下发给模型；exit_plan_mode 仅进入计划模式后可用；team_task_* 共享任务工具不在此面板列出。未激活的条件工具不计入当前视图和数量。',
       teamGateOnHint: '智能体团队协作开启的会话可见',
       teamGateOffHint: '智能体团队协作未开启 · 模型当前不可见',
       teamGateOnDetail: '智能体团队协作开启的会话（及其团队子代理）可见',
@@ -128,6 +130,8 @@ window.__ModuleLoader__.load({
       presetSelectLabel: 'Select preset',
       defaultPresetTag: 'Default preset',
       presetViewHint: 'Switch presets to view tools visible in that preset. Switches apply globally.',
+      ptcViewHint: 'In the PTC preset the model directly declares only run_code; this list shows the tools callable inside run_code programs.',
+      conditionalToolsHint: 'Conditional tools: document_convert, document_recalculate, and document_render are offered only after the office skill is loaded; exit_plan_mode is available only in plan mode; team_task_* shared-task tools are not listed here. Inactive conditional tools are excluded from the current view and count.',
       teamGateOnHint: 'Visible in sessions with Agent teamwork on',
       teamGateOffHint: 'Agent teamwork off · not offered to model now',
       teamGateOnDetail: 'Offered to sessions with Agent teamwork enabled (and their team subagents)',
@@ -597,6 +601,16 @@ gap: 8px;
 margin: 4px 0 10px 0;
 padding: 8px 0 4px 14px;
 border-left: 2px solid var(--dsw-alias-border-l3);
+}
+.ts-hintBox {
+font-size: 12px;
+line-height: 1.7;
+color: var(--dsw-alias-label-secondary);
+background: var(--dsw-alias-interactive-bg-hover);
+border: 1px solid var(--dsw-alias-border-l3);
+border-radius: 8px;
+padding: 9px 12px;
+margin: 0 0 14px 0;
 }
 .ts-subBlock {
 display: flex;
@@ -1530,6 +1544,7 @@ color: var(--dsw-alias-label-secondary);
               h('div', { className: 'ts-metaActions' },
                 anyVisibleExpanded ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(true) }, t('collapseAllGroups')) : null,
                 anyVisibleCollapsed ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(false) }, t('expandAllGroups')) : null))) : null,
+          activePreset === 'ptc' ? h('div', { className: 'ts-hintBox', role: 'note' }, t('ptcViewHint')) : null,
           snap.status === 'loading' || (snap.status === 'idle' && !snap.data)
             ? h('div', { className: 'ts-stateBox', role: 'status' }, h('p', null, t('loading')))
             : isInitialError
@@ -1561,7 +1576,8 @@ color: var(--dsw-alias-label-secondary);
                       collapsed ? null : h('div', { className: 'ts-subList' },
                         g.showKinds ? g.kinds.map(renderKindSubBlock) : renderRows(g.items)))
                   }),
-          h('p', { className: 'ts-footHint' }, t('savedLocallyHint')))))
+          h('p', { className: 'ts-footHint' }, t('savedLocallyHint')),
+          h('p', { className: 'ts-footHint', style: { marginTop: 4 } }, t('conditionalToolsHint')))))
     }
 
     return {
