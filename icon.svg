@@ -1,12 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Tool Switch">
-  <g>
-    <rect x="6.5" y="7.5" width="23" height="6.5" rx="3.25" fill="#247bbf"/>
-    <circle cx="26.25" cy="10.75" r="2.35" fill="#ffffff"/>
-
-    <rect x="6.5" y="14.75" width="23" height="6.5" rx="3.25" fill="#94a3b8"/>
-    <circle cx="9.75" cy="18" r="2.35" fill="#ffffff"/>
-
-    <rect x="6.5" y="22" width="23" height="6.5" rx="3.25" fill="#4f8cc9"/>
-    <circle cx="26.25" cy="25.25" r="2.35" fill="#ffffff"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none" role="img" aria-label="Tool Switch">
+  <defs>
+    <linearGradient id="tool-switch-on" x1="18" y1="6.7" x2="18" y2="16.5" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#69C1FF"/>
+      <stop offset="1" stop-color="#3D6FE5"/>
+    </linearGradient>
+    <linearGradient id="tool-switch-off" x1="18" y1="19.5" x2="18" y2="29.3" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D8E6FF"/>
+      <stop offset="1" stop-color="#B2CCFA"/>
+    </linearGradient>
+  </defs>
+  <rect x="6.5" y="6.7" width="23" height="9.8" rx="4.9" fill="url(#tool-switch-on)"/>
+  <circle cx="24.6" cy="11.6" r="3.35" fill="#FFFFFF"/>
+  <rect x="6.5" y="19.5" width="23" height="9.8" rx="4.9" fill="url(#tool-switch-off)"/>
+  <circle cx="11.4" cy="24.4" r="3.35" fill="#5576DF"/>
 </svg>
