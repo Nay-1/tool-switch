@@ -21,12 +21,7 @@ window.__ModuleLoader__.load({
       defaultPresetTag: '默认预设',
       presetViewHint: '切换预设查看该预设下可见的工具。开关按工具名全局生效。',
       ptcViewHint: 'PTC 预设下模型只直接声明 run_code；本列表展示的是 run_code 程序内可调用的工具。',
-      condHintStandard: '条件工具说明：\ndocument_* 3 个工具需加载 office 技能后才可用\nexit_plan_mode 需进入计划模式后才可用\nteam_task_* 4 个工具需开启「智能体团队协作」后才可用\n有条件才会激活的工具不计入当前视图和数量',
-      condHintPtc: '条件工具说明：\ndocument_* 3 个工具需加载 office 技能后才可用\nexit_plan_mode 需进入计划模式后才可用\nteam_task_* 4 个工具需开启「智能体团队协作」后才可用\n有条件才会激活的工具不计入当前视图和数量',
-      condHintCordis: '条件工具说明：\n本预设不包含 document_* 文档工具\nexit_plan_mode 需进入计划模式后才可用\nteam_task_* 4 个工具需开启「智能体团队协作」后才可用\n有条件才会激活的工具不计入当前视图和数量',
-      condHintChat: '条件工具说明：\n对话预设仅向模型声明 web_search、web_fetch 两个工具\n不包含 document_*、exit_plan_mode、team_task_* 等条件工具\n有条件才会激活的工具不计入当前视图和数量',
-      condHintMinimal: '条件工具说明：\n本预设不包含 document_*、exit_plan_mode\nteam_task_* 4 个工具需开启「智能体团队协作」后才可用\n有条件才会激活的工具不计入当前视图和数量',
-      condHintGeneric: '条件工具说明：\nteam_task_* 4 个工具需开启「智能体团队协作」后才可用\n有条件才会激活的工具不计入当前视图和数量',
+      condNote: '条件工具说明：document_* 3 个工具仅在「标准」「PTC」预设中提供，需加载 office 技能后才可用；exit_plan_mode 仅在「标准」「PTC」「创造」预设中提供，需进入计划模式后才可用；team_task_* 4 个共享任务工具不在此面板列出。有条件才会激活的工具不计入当前视图和数量',
       teamGateOnHint: '智能体团队协作开启的会话可见',
       teamGateOffHint: '智能体团队协作未开启 · 模型当前不可见',
       teamGateOnDetail: '智能体团队协作开启的会话（及其团队子代理）可见',
@@ -137,12 +132,7 @@ window.__ModuleLoader__.load({
       defaultPresetTag: 'Default preset',
       presetViewHint: 'Switch presets to view tools visible in that preset. Switches apply globally.',
       ptcViewHint: 'In the PTC preset the model directly declares only run_code; this list shows the tools callable inside run_code programs.',
-      condHintStandard: 'Conditional tools:\ndocument_* (3 tools) become available after the office skill is loaded\nexit_plan_mode becomes available in plan mode\nteam_task_* (4 tools) become available after Agent teamwork is enabled\nTools that only activate under conditions are not counted in the current view or total',
-      condHintPtc: 'Conditional tools:\ndocument_* (3 tools) become available after the office skill is loaded\nexit_plan_mode becomes available in plan mode\nteam_task_* (4 tools) become available after Agent teamwork is enabled\nTools that only activate under conditions are not counted in the current view or total',
-      condHintCordis: 'Conditional tools:\nThis preset does not include document_* tools\nexit_plan_mode becomes available in plan mode\nteam_task_* (4 tools) become available after Agent teamwork is enabled\nTools that only activate under conditions are not counted in the current view or total',
-      condHintChat: 'Conditional tools:\nThe Chat preset declares only web_search and web_fetch\nIt does not include document_*, exit_plan_mode, or team_task_* conditional tools\nTools that only activate under conditions are not counted in the current view or total',
-      condHintMinimal: 'Conditional tools:\nThis preset does not include document_* or exit_plan_mode\nteam_task_* (4 tools) become available after Agent teamwork is enabled\nTools that only activate under conditions are not counted in the current view or total',
-      condHintGeneric: 'Conditional tools:\nteam_task_* (4 tools) become available after Agent teamwork is enabled\nTools that only activate under conditions are not counted in the current view or total',
+      condNote: 'Conditional tools: document_* (3 tools) exist only in the Standard and PTC presets and become available after the office skill is loaded; exit_plan_mode exists only in Standard, PTC, and Creator and becomes available in plan mode; team_task_* (4 shared-task tools) are not listed here. Tools that only activate under conditions are not counted in the current view or total',
       teamGateOnHint: 'Visible in sessions with Agent teamwork on',
       teamGateOffHint: 'Agent teamwork off · not offered to model now',
       teamGateOnDetail: 'Offered to sessions with Agent teamwork enabled (and their team subagents)',
@@ -286,6 +276,13 @@ font-size: 12.5px;
 line-height: 1.5;
 color: var(--dsw-alias-label-secondary);
 max-width: 760px;
+}
+.ts-condNote {
+margin: 8px 0 0;
+font-size: 12px;
+line-height: 1.6;
+color: var(--dsw-alias-label-secondary);
+max-width: 900px;
 }
 .ts-stats {
 display: flex;
@@ -1513,7 +1510,8 @@ color: var(--dsw-alias-label-secondary);
                   type: 'button', className: 'ts-metaDisabledBtn', 'aria-pressed': statusFilter === 'disabled',
                   title: t('metaDisabledTipAll'),
                   onClick: () => setStatusFilter(prev => (prev === 'disabled' ? DEFAULT_STATUS_FILTER : 'disabled')),
-                }, t('metaDisabledCount', { count: disabledInScope })) : null)))),
+                }, t('metaDisabledCount', { count: disabledInScope })) : null))),
+            h('p', { className: 'ts-condNote' }, t('condNote'))),
         !isInitialError && snap.actionError ? h('div', { className: 'ts-banner', role: 'status' },
           h('span', null, t('actionFailed', { reason: snap.actionError })),
           h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', style: { height: 22, padding: '0 6px' }, 'aria-label': t('dismiss'), title: t('dismiss'), onClick: () => store.clearActionError() }, '×')) : null,
@@ -1590,14 +1588,7 @@ color: var(--dsw-alias-label-secondary);
                       collapsed ? null : h('div', { className: 'ts-subList' },
                         g.showKinds ? g.kinds.map(renderKindSubBlock) : renderRows(g.items)))
                   }),
-          h('p', { className: 'ts-footHint' }, t('savedLocallyHint')),
-          h('p', { className: 'ts-footHint', style: { marginTop: 4, whiteSpace: 'pre-line' } }, t(
-            activePreset === 'standard' ? 'condHintStandard'
-              : activePreset === 'ptc' ? 'condHintPtc'
-                : activePreset === 'cordis' ? 'condHintCordis'
-                  : activePreset === 'chat' ? 'condHintChat'
-                    : activePreset === 'minimal' ? 'condHintMinimal'
-                      : 'condHintGeneric')))))
+          h('p', { className: 'ts-footHint' }, t('savedLocallyHint')))))
     }
 
     return {
