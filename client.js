@@ -909,8 +909,9 @@ color: var(--dsw-alias-label-primary);
 .ts-stateBox p { margin: 0 0 16px; font-size: 12.5px; }
 .ts-footHint {
 margin: 8px 0 0;
-text-align: center;
+text-align: left;
 font-size: 11.5px;
+line-height: 1.7;
 color: var(--dsw-alias-label-secondary);
 }
 @media (max-width: 640px) {
@@ -1587,7 +1588,7 @@ color: var(--dsw-alias-label-secondary);
                         g.showKinds ? g.kinds.map(renderKindSubBlock) : renderRows(g.items)))
                   }),
           h('p', { className: 'ts-footHint' }, t('savedLocallyHint')),
-          h('p', { className: 'ts-footHint', style: { marginTop: 4, whiteSpace: 'pre-line', textAlign: 'left', display: 'inline-block', alignSelf: 'center' } }, t(
+          h('p', { className: 'ts-footHint', style: { marginTop: 4, whiteSpace: 'pre-line' } }, t(
             activePreset === 'standard' ? 'condHintStandard'
               : activePreset === 'ptc' ? 'condHintPtc'
                 : activePreset === 'cordis' ? 'condHintCordis'
