@@ -788,7 +788,22 @@ export async function apply(ctx) {
     try {
       if (agentPresets) {
         defaultPresetId = agentPresets.defaultId
-        presetsRoster = (await agentPresets.list() || []).map(p => ({ id: p.id, label: p.name || p.id, isDefault: p.id === defaultPresetId }))
+        // Mirror the session-mode picker: only offered presets (hidden presets and disabled legacy
+        // presets are excluded). Fall back to the raw list on hosts without remoteExportList.
+        let rows = null
+        try {
+          if (typeof agentPresets.remoteExportList === 'function') {
+            const exported = await agentPresets.remoteExportList()
+            if (Array.isArray(exported?.presets)) rows = exported.presets
+          }
+        } catch { /* fall back to raw list */ }
+        if (!rows) {
+          rows = await agentPresets.list() || []
+          if (typeof agentPresets.offered === 'function') {
+            try { rows = rows.filter(p => agentPresets.offered(p.id)) } catch { /* ignore */ }
+          }
+        }
+        presetsRoster = rows.map(p => ({ id: p.id, label: p.name || p.id, isDefault: p.isDefault ?? (p.id === defaultPresetId) }))
       }
     } catch (err) { warn(`preset list failed: ${err?.message || err}`) }
 
