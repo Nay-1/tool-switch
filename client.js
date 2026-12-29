@@ -94,7 +94,6 @@ window.__ModuleLoader__.load({
       globalScope: '全局未限定',
       agentDynamicScope: '按会话动态提供',
       agentDynamicShort: '动态',
-      presetsScope: '{count} 个预设可见',
       unloadedBadge: '当前未加载',
       detailsTitle: '查看详情',
       collapseDetails: '收起详情',
@@ -212,7 +211,6 @@ window.__ModuleLoader__.load({
       globalScope: 'Global',
       agentDynamicScope: 'Provided per session',
       agentDynamicShort: 'Dynamic',
-      presetsScope: 'In {count} presets',
       unloadedBadge: 'Not currently loaded',
       detailsTitle: 'View details',
       collapseDetails: 'Collapse details',
@@ -1213,8 +1211,7 @@ color: var(--dsw-alias-label-secondary);
           : tool.featureGate === 'agent-team' ? (tool.modelVisibleNow ? t('teamGateOnHint') : t('teamGateOffHint'))
             : !tool.modelVisibleNow ? t('notVisibleNowHint')
               : tool.agentDynamic ? t('agentDynamicScope')
-                : (tool.globalVisible && (presetCount === 0 || tool.presets.length === presetCount)) ? ''
-                  : (tool.presets.length ? t('presetsScope', { count: tool.presets.length }) : '')
+                : ''
       const scopeAccent = !tool.unloaded && (tool.featureGate === 'agent-team' ? !tool.modelVisibleNow : tool.modelVisibleNow === false)
       const srcTitle = [
         s.pluginTitle ? s.pluginTitle + ' (' + (s.packageName || s.label) + ')' : (s.packageName || s.label),
