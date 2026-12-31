@@ -109,6 +109,7 @@ window.__ModuleLoader__.load({
       schemaLoading: '正在读取定义…',
       schemaError: '参数定义读取失败',
       schemaUnloaded: '该工具当前未加载，无法读取参数定义。',
+      tokenEstimateTip: '模型上下文中该工具声明的估算占用（约 {n} tokens）',
       filterCategoryTip: '筛选此分类',
       filterSourceTip: '按来源「{name}」查看全部工具',
       toggleAria: '{name} 开关',
@@ -225,6 +226,7 @@ window.__ModuleLoader__.load({
       schemaLoading: 'Loading definition…',
       schemaError: 'Failed to load schema',
       schemaUnloaded: 'This tool is not currently loaded, so its schema is unavailable.',
+      tokenEstimateTip: 'Estimated size of this tool declaration in the model context (≈{n} tokens)',
       filterCategoryTip: 'Filter to this category',
       filterSourceTip: 'View all tools from {name}',
       toggleAria: 'Toggle {name}',
@@ -796,6 +798,14 @@ word-break: break-all;
 transition: color 120ms ease;
 }
 .ts-row--off .ts-toolName { color: var(--dsw-alias-label-secondary); }
+.ts-tokenEst {
+font-size: 11px;
+line-height: 1.4;
+color: var(--dsw-alias-label-secondary);
+font-variant-numeric: tabular-nums;
+white-space: nowrap;
+flex: none;
+}
 .ts-unloadedTag {
 font-size: 11px;
 padding: 1px 6px;
@@ -1057,7 +1067,7 @@ color: var(--dsw-alias-label-secondary);
     const shared = { store: null, t: (key, params) => interpolate(zh[key] || key, params), subscribeLocale: () => () => {}, localeRevision: () => 0 }
 
     function sameTool(a, b) {
-      return a === b || (a.enabled === b.enabled && a.summary === b.summary && a.category === b.category
+      return a === b || (a.enabled === b.enabled && a.summary === b.summary && a.tokenEstimate === b.tokenEstimate && a.category === b.category
         && a.modelVisibleNow === b.modelVisibleNow && a.featureGate === b.featureGate && a.globalVisible === b.globalVisible
         && a.agentDynamic === b.agentDynamic && a.agentCount === b.agentCount && a.unloaded === b.unloaded
         && (a.source === b.source || (a.source.key === b.source.key && a.source.shortLabel === b.source.shortLabel))
@@ -1267,6 +1277,7 @@ color: var(--dsw-alias-label-secondary);
           h('button', { type: 'button', className: 'ts-openBtn', 'aria-expanded': expanded, 'aria-controls': detailDomId(tool.name), title: t(expanded ? 'collapseDetails' : 'detailsTitle'), onClick: () => onToggleDetail(tool.name, expanded, tool.unloaded) },
             h(Chevron, { open: expanded }),
             h('span', { className: 'ts-toolName' }, tool.name),
+            tool.tokenEstimate ? h('span', { className: 'ts-tokenEst', title: t('tokenEstimateTip', { n: tool.tokenEstimate }) }, '≈' + tool.tokenEstimate) : null,
             tool.unloaded ? h('span', { className: 'ts-unloadedTag' }, t('unloadedBadge')) : null),
           readOnly ? null : h('div', { className: 'ts-rowControls' },
             h('span', { className: 'ts-stateLabel' }, t(tool.enabled ? 'enabledLabel' : 'disabledLabel')),

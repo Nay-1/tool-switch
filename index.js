@@ -65,6 +65,16 @@ function summarize(text) {
   return ''
 }
 
+// Model-facing tool declaration size, using the same fixed-density heuristic as DSH's
+// token meter and dsh-context (4 chars ≈ 1 token + 4 structural tokens).
+function estimateToolTokens(def) {
+  if (!def || typeof def.name !== 'string') return 0
+  try {
+    const payload = { name: def.name, description: def.description || '', parameters: def.parameters ?? {} }
+    return Math.ceil(JSON.stringify(payload).length / 4) + 4
+  } catch { return 0 }
+}
+
 function mcpServerFromToolName(name) {
   if (typeof name !== 'string' || !name.startsWith('mcp__')) return undefined
   const rest = name.slice(5)
@@ -748,9 +758,10 @@ export async function apply(ctx) {
 
   function structureSignature(data) {
     return JSON.stringify([
-      data.tools.map(t => [t.name, t.category, t.source.key, t.summary, t.presets.join(','), t.modelVisibleNow ? 1 : 0, t.featureGate || '']),
+      data.tools.map(t => [t.name, t.category, t.source.key, t.summary, t.tokenEstimate ?? 0, t.presets.join(','), t.modelVisibleNow ? 1 : 0, t.featureGate || '']),
       data.featureGates || null,
       data.ptcDirect?.summary || '',
+      data.ptcDirect?.tokenEstimate ?? 0,
     ])
   }
 
@@ -1057,6 +1068,7 @@ export async function apply(ctx) {
         name,
         // run_code is shown as its own direct-declaration row, so keep its full description there.
         summary: name === 'run_code' ? (info.def?.description || '') : summarize(info.def?.description),
+        tokenEstimate: estimateToolTokens(info.def),
         category: categorizeTool(name, sourceObj.kind),
         enabled,
         modelVisibleNow,
