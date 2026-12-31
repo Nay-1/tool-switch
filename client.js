@@ -22,12 +22,15 @@ window.__ModuleLoader__.load({
       presetViewHint: '切换预设查看该预设下可见的工具。开关按工具名全局生效。',
       ptcViewHint: '智能体模式（PTC）下模型只直接声明 run_code（单独展示，不计入下方可调用工具）；本列表展示的是 run_code 程序内可调用的工具。',
       ptcDirectSection: '直接声明工具',
-      ptcDirectSectionSub: '智能体模式根工具 · 不在下方可调用工具计数内',
+      ptcDirectSectionSub: '智能体模式根工具',
       ptcDirectScope: '模型直接声明 · 智能体模式',
       condTitle: '条件工具说明',
-      condDoc: 'document_* 3 个工具需加载 office 技能后才可用（仅「智能体模式」「传统模式」预设）',
-      condPlan: 'exit_plan_mode 需进入计划模式后才可用（仅「智能体模式」「传统模式」预设）',
-      condTeam: 'team_task_* 4 个共享任务工具不在此面板列出',
+      condDocName: 'document_*',
+      condDocDesc: '3 个工具需加载 office 技能后才可用（仅「智能体模式」「传统模式」预设）',
+      condPlanName: 'exit_plan_mode',
+      condPlanDesc: '需进入计划模式后才可用（仅「智能体模式」「传统模式」预设）',
+      condTeamName: 'team_task_*',
+      condTeamDesc: '4 个共享任务工具不在此面板列出',
       condFoot: '有条件才会激活的工具不计入当前视图和数量',
       teamGateOnHint: '智能体团队协作开启的会话可见',
       teamGateOffHint: '智能体团队协作未开启 · 模型当前不可见',
@@ -139,12 +142,15 @@ window.__ModuleLoader__.load({
       presetViewHint: 'Switch presets to view tools visible in that preset. Switches apply globally.',
       ptcViewHint: 'In Agent Mode (PTC) the model directly declares only run_code (shown separately, not counted among callable tools); this list shows the tools callable inside run_code programs.',
       ptcDirectSection: 'Directly declared tool',
-      ptcDirectSectionSub: 'Agent Mode root tool · not counted among the callable tools below',
+      ptcDirectSectionSub: 'Agent Mode root tool',
       ptcDirectScope: 'Directly declared · Agent Mode',
       condTitle: 'Conditional tools',
-      condDoc: 'document_* (3 tools) require the office skill (Agent Mode / Legacy mode presets only)',
-      condPlan: 'exit_plan_mode requires plan mode (Agent Mode / Legacy mode presets only)',
-      condTeam: 'team_task_* (4 shared-task tools) are not listed here',
+      condDocName: 'document_*',
+      condDocDesc: '3 tools require the office skill (Agent Mode / Legacy mode presets only)',
+      condPlanName: 'exit_plan_mode',
+      condPlanDesc: 'requires plan mode (Agent Mode / Legacy mode presets only)',
+      condTeamName: 'team_task_*',
+      condTeamDesc: '4 shared-task tools are not listed here',
       condFoot: 'Tools that only activate under conditions are not counted in the current view or total',
       teamGateOnHint: 'Visible in sessions with Agent teamwork on',
       teamGateOffHint: 'Agent teamwork off · not offered to model now',
@@ -331,29 +337,28 @@ color: var(--dsw-alias-label-tertiary);
 font-size: 11.5px;
 }
 .ts-condList {
-margin: 0;
+margin: 2px 0 0;
 padding: 0;
 list-style: none;
-display: grid;
-grid-template-columns: repeat(2, minmax(0, 1fr));
-gap: 2px 24px;
+display: flex;
+flex-direction: column;
+gap: 3px;
 }
 .ts-condList li {
-position: relative;
-padding-left: 10px;
+display: flex;
+align-items: baseline;
+gap: 8px;
 }
-.ts-condList li::before {
-content: '';
-position: absolute;
-left: 0;
-top: 0.72em;
-width: 3px;
-height: 3px;
-border-radius: 50%;
-background: var(--dsw-alias-label-tertiary);
-}
-@media (max-width: 760px) {
-.ts-condList { grid-template-columns: 1fr; }
+.ts-condName {
+flex: none;
+font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+font-size: 11.5px;
+line-height: 1.7;
+padding: 0 5px;
+border-radius: 4px;
+border: 1px solid var(--dsw-alias-border-l1);
+background: var(--dsw-alias-bg-layer-2);
+color: var(--dsw-alias-label-primary);
 }
 .ts-stats {
 display: flex;
@@ -683,6 +688,11 @@ padding: 8px 0 4px 14px;
 border-left: 2px solid var(--dsw-alias-border-l3);
 }
 .ts-hintBox {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 12px;
+flex-wrap: wrap;
 font-size: 12px;
 line-height: 1.7;
 color: var(--dsw-alias-label-secondary);
@@ -690,7 +700,18 @@ background: var(--dsw-alias-interactive-bg-hover);
 border: 1px solid var(--dsw-alias-border-l3);
 border-radius: 8px;
 padding: 9px 12px;
-margin: 0 0 14px 0;
+margin: 0;
+}
+.ts-hintText {
+flex: 1 1 240px;
+min-width: 0;
+}
+.ts-hintCount {
+flex: none;
+font-size: 11.5px;
+color: var(--dsw-alias-label-tertiary);
+font-variant-numeric: tabular-nums;
+white-space: nowrap;
 }
 .ts-groupTitleStatic {
 display: flex;
@@ -1614,9 +1635,9 @@ color: var(--dsw-alias-label-secondary);
                 h('span', { className: 'ts-condTitle' }, t('condTitle')),
                 h('span', { className: 'ts-condFoot' }, t('condFoot'))),
               h('ul', { className: 'ts-condList' },
-                h('li', null, t('condDoc')),
-                h('li', null, t('condPlan')),
-                h('li', null, t('condTeam'))))),
+                h('li', null, h('code', { className: 'ts-condName' }, t('condDocName')), h('span', null, t('condDocDesc'))),
+                h('li', null, h('code', { className: 'ts-condName' }, t('condPlanName')), h('span', null, t('condPlanDesc'))),
+                h('li', null, h('code', { className: 'ts-condName' }, t('condTeamName')), h('span', null, t('condTeamDesc')))))),
           !isInitialError ? h('div', { className: 'ts-controlsBlock' },
             h('div', { className: 'ts-controls' },
               h('div', { className: 'ts-searchWrap' },
@@ -1648,7 +1669,7 @@ color: var(--dsw-alias-label-secondary);
                   })),
             h('div', { className: 'ts-metaBar' },
               h('div', { className: 'ts-metaLeft' },
-                h('span', { role: 'status', 'aria-live': 'polite' }, t('statsTotal', { count: visibleTools.length })),
+                activePreset === 'ptc' ? null : h('span', { role: 'status', 'aria-live': 'polite' }, t('statsTotal', { count: visibleTools.length })),
                 sourceFilter !== 'all' && sourcesList ? (() => {
                   const sf = sourcesList.find(s => s.key === sourceFilter)
                   return sf ? filterTag('src', t('filterSourcePrefix', { label: sourceLabel(sf) }), () => setSourceFilter('all')) : null
@@ -1657,7 +1678,9 @@ color: var(--dsw-alias-label-secondary);
               h('div', { className: 'ts-metaActions' },
                 anyVisibleExpanded ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(true) }, t('collapseAllGroups')) : null,
                 anyVisibleCollapsed ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(false) }, t('expandAllGroups')) : null))) : null,
-          activePreset === 'ptc' ? h('div', { className: 'ts-hintBox', role: 'note' }, t('ptcViewHint')) : null,
+          activePreset === 'ptc' ? h('div', { className: 'ts-hintBox', role: 'note' },
+            h('span', { className: 'ts-hintText' }, t('ptcViewHint')),
+            h('span', { className: 'ts-hintCount' }, t('statsTotal', { count: visibleTools.length }))) : null,
           activePreset === 'ptc' && ptcDirect ? h('section', { className: 'ts-group ts-group--direct' },
             h('div', { className: 'ts-groupHead' },
               h('div', { className: 'ts-groupTitleStatic' },
