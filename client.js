@@ -684,10 +684,13 @@ padding: 8px 0 4px 14px;
 border-left: 2px solid var(--dsw-alias-border-l3);
 }
 .ts-hintBox {
-display: flex;
+display: inline-flex;
 align-items: center;
-justify-content: space-between;
-gap: 12px;
+gap: 8px;
+flex: 0 1 auto;
+min-width: 0;
+max-width: 100%;
+box-sizing: border-box;
 flex-wrap: wrap;
 font-size: 12px;
 line-height: 1.7;
@@ -698,8 +701,15 @@ border-radius: 8px;
 padding: 9px 12px;
 margin: 0;
 }
+.ts-hintRow {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+flex-wrap: wrap;
+}
 .ts-hintText {
-flex: 1 1 240px;
+flex: 0 1 auto;
 min-width: 0;
 }
 .ts-hintCount {
@@ -1603,6 +1613,17 @@ color: var(--dsw-alias-label-secondary);
       const anyVisibleExpanded = allVisibleCollapseKeys.some(k => !isGroupCollapsed(k))
       const filterTag = (key, label, onClick) => h('button', { key, type: 'button', className: 'ts-filterTag', onClick, title: t('clearFilters'), 'aria-label': label + ' — ' + t('clearFilters') }, label + ' ×')
       const setGroupFoldAll = (collapsed) => setGroupFold({ defaultCollapsed: collapsed, searchExpanded: false, overrides: {} })
+      const metaLeftNode = h('div', { className: 'ts-metaLeft' },
+        activePreset === 'ptc' ? null : h('span', { role: 'status', 'aria-live': 'polite' }, t('statsTotal', { count: visibleTools.length })),
+        sourceFilter !== 'all' && sourcesList ? (() => {
+          const sf = sourcesList.find(s => s.key === sourceFilter)
+          return sf ? filterTag('src', t('filterSourcePrefix', { label: sourceLabel(sf) }), () => setSourceFilter('all')) : null
+        })() : null,
+        hasActiveFilters ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', style: { height: 24, padding: '0 6px' }, onClick: clearFilters }, t('clearFilters')) : null)
+      const metaLeftHasContent = activePreset !== 'ptc' || hasActiveFilters
+      const groupFoldActions = anyVisibleExpanded || anyVisibleCollapsed ? h('div', { className: 'ts-metaActions' },
+        anyVisibleExpanded ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(true) }, t('collapseAllGroups')) : null,
+        anyVisibleCollapsed ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(false) }, t('expandAllGroups')) : null) : null
 
       return h('div', { className: 'ts-page', 'data-tool-switch-panel': '1' },
         h('style', { 'data-plugin': PKG }, STYLE),
@@ -1663,17 +1684,9 @@ color: var(--dsw-alias-label-secondary);
                     const count = kindCounts[k] || 0
                     return count === 0 && kindFilter !== k ? null : h('button', { key: k, type: 'button', className: 'ts-chip', 'aria-pressed': kindFilter === k, onClick: () => setKindFilter(prev => (prev === k ? 'all' : k)) }, kindLabel(k), h('span', { className: 'ts-chipCount' }, count))
                   })),
-            h('div', { className: 'ts-metaBar' },
-              h('div', { className: 'ts-metaLeft' },
-                activePreset === 'ptc' ? null : h('span', { role: 'status', 'aria-live': 'polite' }, t('statsTotal', { count: visibleTools.length })),
-                sourceFilter !== 'all' && sourcesList ? (() => {
-                  const sf = sourcesList.find(s => s.key === sourceFilter)
-                  return sf ? filterTag('src', t('filterSourcePrefix', { label: sourceLabel(sf) }), () => setSourceFilter('all')) : null
-                })() : null,
-                hasActiveFilters ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', style: { height: 24, padding: '0 6px' }, onClick: clearFilters }, t('clearFilters')) : null),
-              h('div', { className: 'ts-metaActions' },
-                anyVisibleExpanded ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(true) }, t('collapseAllGroups')) : null,
-                anyVisibleCollapsed ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(false) }, t('expandAllGroups')) : null))) : null,
+            (metaLeftHasContent || (activePreset !== 'ptc' && groupFoldActions)) ? h('div', { className: 'ts-metaBar' },
+              metaLeftHasContent ? metaLeftNode : null,
+              activePreset !== 'ptc' ? groupFoldActions : null) : null) : null,
           activePreset === 'ptc' && ptcDirect ? h('section', { className: 'ts-group ts-group--direct' },
             h('div', { className: 'ts-groupRows' },
               h(MemoToolRow, {
@@ -1698,9 +1711,11 @@ color: var(--dsw-alias-label-secondary);
                   onJumpCategory: () => {},
                 presetLabel,
               }))) : null,
-          activePreset === 'ptc' ? h('div', { className: 'ts-hintBox', role: 'note' },
-            h('span', { className: 'ts-hintText' }, t('ptcViewHint')),
-            h('span', { className: 'ts-hintCount' }, t('statsTotal', { count: visibleTools.length }))) : null,
+          activePreset === 'ptc' ? h('div', { className: 'ts-hintRow' },
+            h('div', { className: 'ts-hintBox', role: 'note' },
+              h('span', { className: 'ts-hintText' }, t('ptcViewHint')),
+              h('span', { className: 'ts-hintCount' }, t('statsTotal', { count: visibleTools.length }))),
+            groupFoldActions) : null,
           snap.status === 'loading' || (snap.status === 'idle' && !snap.data)
             ? h('div', { className: 'ts-stateBox', role: 'status' }, h('p', null, t('loading')))
             : isInitialError
