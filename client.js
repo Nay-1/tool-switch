@@ -1613,14 +1613,14 @@ color: var(--dsw-alias-label-secondary);
       const anyVisibleExpanded = allVisibleCollapseKeys.some(k => !isGroupCollapsed(k))
       const filterTag = (key, label, onClick) => h('button', { key, type: 'button', className: 'ts-filterTag', onClick, title: t('clearFilters'), 'aria-label': label + ' — ' + t('clearFilters') }, label + ' ×')
       const setGroupFoldAll = (collapsed) => setGroupFold({ defaultCollapsed: collapsed, searchExpanded: false, overrides: {} })
+      const metaSourceTag = sourceFilter !== 'all' && sourcesList ? (() => {
+        const sf = sourcesList.find(s => s.key === sourceFilter)
+        return sf ? filterTag('src', t('filterSourcePrefix', { label: sourceLabel(sf) }), () => setSourceFilter('all')) : null
+      })() : null
       const metaLeftNode = h('div', { className: 'ts-metaLeft' },
         activePreset === 'ptc' ? null : h('span', { role: 'status', 'aria-live': 'polite' }, t('statsTotal', { count: visibleTools.length })),
-        sourceFilter !== 'all' && sourcesList ? (() => {
-          const sf = sourcesList.find(s => s.key === sourceFilter)
-          return sf ? filterTag('src', t('filterSourcePrefix', { label: sourceLabel(sf) }), () => setSourceFilter('all')) : null
-        })() : null,
-        hasActiveFilters ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', style: { height: 24, padding: '0 6px' }, onClick: clearFilters }, t('clearFilters')) : null)
-      const metaLeftHasContent = activePreset !== 'ptc' || hasActiveFilters
+        metaSourceTag)
+      const metaLeftHasContent = activePreset !== 'ptc' || Boolean(metaSourceTag)
       const groupFoldActions = anyVisibleExpanded || anyVisibleCollapsed ? h('div', { className: 'ts-metaActions' },
         anyVisibleExpanded ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(true) }, t('collapseAllGroups')) : null,
         anyVisibleCollapsed ? h('button', { type: 'button', className: 'ts-btn ts-btn--ghost', onClick: () => setGroupFoldAll(false) }, t('expandAllGroups')) : null) : null
