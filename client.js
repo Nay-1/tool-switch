@@ -358,8 +358,8 @@ color: var(--dsw-alias-label-primary);
 }
 .ts-stats {
 display: flex;
-flex-direction: column;
-align-items: flex-end;
+flex-direction: row;
+align-items: center;
 gap: 6px;
 flex: none;
 }
