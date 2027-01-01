@@ -1,1 +1,1 @@
-![Tool Switch panel](preview.svg)
+![Tool Switch panel](screenshot.png)

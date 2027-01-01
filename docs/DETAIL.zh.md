@@ -1,1 +1,1 @@
-![工具开关面板示意图](preview.svg)
+![工具开关面板实机截图](screenshot.png)

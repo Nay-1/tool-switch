@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" fill="none" role="img" aria-labelledby="archTitle archDesc">
+  <title id="archTitle">Tool Switch 工作原理</title>
+  <desc id="archDesc">侧边栏面板通过仅限 owner 的宿主 API 读写开关；宿主为 ToolsService 打补丁，过滤工具声明并拦截执行，对所有 Agent 预设生效。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="620" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8FBFF"/>
+      <stop offset="1" stop-color="#EAF2FF"/>
+    </linearGradient>
+    <linearGradient id="gBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#69C1FF"/>
+      <stop offset="1" stop-color="#3D6FE5"/>
+    </linearGradient>
+    <linearGradient id="gIndigo" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#818CF8"/>
+      <stop offset="1" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="gViolet" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#A78BFA"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="gGreen" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#34D399"/>
+      <stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="145%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#1E3A8A" flood-opacity="0.07"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#A5B4CC"/>
+    </marker>
+    <clipPath id="frame">
+      <rect width="1200" height="620" rx="28"/>
+    </clipPath>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .kicker { font-size: 12px; font-weight: 600; fill: #1D4ED8; }
+      .title { font-size: 30px; font-weight: 700; fill: #0F172A; letter-spacing: 0.2px; }
+      .subtitle { font-size: 13.5px; fill: #64748B; }
+      .cardTitle { font-size: 17px; font-weight: 700; fill: #0F172A; }
+      .cardSub { font-size: 11.5px; fill: #64748B; }
+      .num { font-size: 12px; font-weight: 700; fill: #94A3B8; letter-spacing: 1px; }
+      .li { font-size: 12.5px; fill: #475569; }
+      .bandTitle { font-size: 13.5px; font-weight: 700; }
+      .bandLine { font-size: 12px; fill: #334155; }
+      .bandSub { font-size: 11.5px; fill: #64748B; }
+      .foot { font-size: 11.5px; fill: #94A3B8; }
+    </style>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="620" fill="url(#bg)"/>
+    <circle cx="1085" cy="42" r="150" fill="#DBEAFE" opacity="0.45"/>
+    <circle cx="1130" cy="540" r="110" fill="#E0E7FF" opacity="0.5"/>
+    <circle cx="30" cy="600" r="90" fill="#E0F2FE" opacity="0.5"/>
+  </g>
+
+  <!-- Header -->
+  <rect x="56" y="38" width="100" height="26" rx="13" fill="#DBEAFE"/>
+  <text x="106" y="55" text-anchor="middle" class="kicker">工作原理</text>
+  <text x="56" y="100" class="title">从面板开关到模型请求</text>
+  <text x="56" y="128" class="subtitle">面板只负责展示与写入；声明过滤与执行拦截都在宿主侧完成，对所有 Agent 预设生效。</text>
+
+  <!-- Connectors -->
+  <path d="M310 297h22" stroke="#A5B4CC" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <path d="M592 297h22" stroke="#A5B4CC" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <path d="M874 297h22" stroke="#A5B4CC" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+  <!-- Card 01: Sidebar panel -->
+  <rect x="56" y="158" width="248" height="278" rx="18" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" filter="url(#cardShadow)"/>
+  <rect x="76" y="180" width="40" height="40" rx="12" fill="url(#gBlue)"/>
+  <g transform="translate(86 190)">
+    <rect x="3.5" y="2.5" width="13" height="15" rx="2.5" stroke="#FFFFFF" stroke-width="1.8"/>
+    <path d="M7 6.5h6M7 10h6M7 13.5h3.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+  <text x="284" y="196" text-anchor="end" class="num">01</text>
+  <text x="76" y="252" class="cardTitle">侧边栏面板</text>
+  <text x="76" y="271" class="cardSub">client.js · 浏览器端</text>
+  <line x1="76" y1="284" x2="284" y2="284" stroke="#EEF2F7" stroke-width="1"/>
+  <circle cx="80" cy="306" r="2.4" fill="#3D6FE5"/>
+  <text x="90" y="310" class="li">搜索 / 预设 / 来源 / 分类</text>
+  <circle cx="80" cy="330" r="2.4" fill="#3D6FE5"/>
+  <text x="90" y="334" class="li">展开查看完整描述与参数 Schema</text>
+  <circle cx="80" cy="354" r="2.4" fill="#3D6FE5"/>
+  <text x="90" y="358" class="li">单个开关与分组全开 / 全关</text>
+  <circle cx="80" cy="378" r="2.4" fill="#3D6FE5"/>
+  <text x="90" y="382" class="li">显示估算 token 占用</text>
+
+  <!-- Card 02: Host API -->
+  <rect x="338" y="158" width="248" height="278" rx="18" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" filter="url(#cardShadow)"/>
+  <rect x="358" y="180" width="40" height="40" rx="12" fill="url(#gIndigo)"/>
+  <g transform="translate(368 190)">
+    <path d="M7.5 5.5 3 10l4.5 4.5M12.5 5.5 17 10l-4.5 4.5M11 4l-2 12" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="566" y="196" text-anchor="end" class="num">02</text>
+  <text x="358" y="252" class="cardTitle">宿主 API</text>
+  <text x="358" y="271" class="cardSub">index.js · Connection 路由</text>
+  <line x1="358" y1="284" x2="566" y2="284" stroke="#EEF2F7" stroke-width="1"/>
+  <circle cx="362" cy="306" r="2.4" fill="#4F46E5"/>
+  <text x="372" y="310" class="li">精确 Fetch 路由，仅 owner 可访问</text>
+  <circle cx="362" cy="330" r="2.4" fill="#4F46E5"/>
+  <text x="372" y="334" class="li">GET /state、/schema</text>
+  <circle cx="362" cy="354" r="2.4" fill="#4F46E5"/>
+  <text x="372" y="358" class="li">POST /toggle、/bulk</text>
+  <circle cx="362" cy="378" r="2.4" fill="#4F46E5"/>
+  <text x="372" y="382" class="li">快照缓存与 revision 校验</text>
+
+  <!-- Card 03: ToolsService patch -->
+  <rect x="620" y="158" width="248" height="278" rx="18" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" filter="url(#cardShadow)"/>
+  <rect x="640" y="180" width="40" height="40" rx="12" fill="url(#gViolet)"/>
+  <g transform="translate(650 190)">
+    <path d="M3 5h14M3 10h14M3 15h14" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="7" cy="5" r="2.1" fill="#FFFFFF"/>
+    <circle cx="13" cy="10" r="2.1" fill="#FFFFFF"/>
+    <circle cx="8" cy="15" r="2.1" fill="#FFFFFF"/>
+  </g>
+  <text x="848" y="196" text-anchor="end" class="num">03</text>
+  <text x="640" y="252" class="cardTitle">ToolsService 补丁</text>
+  <text x="640" y="271" class="cardSub">index.js · 声明与守卫</text>
+  <line x1="640" y1="284" x2="848" y2="284" stroke="#EEF2F7" stroke-width="1"/>
+  <circle cx="644" cy="306" r="2.4" fill="#7C3AED"/>
+  <text x="654" y="310" class="li">过滤 visible / getAll</text>
+  <circle cx="644" cy="330" r="2.4" fill="#7C3AED"/>
+  <text x="654" y="334" class="li">过滤 get / getRegistration</text>
+  <circle cx="644" cy="354" r="2.4" fill="#7C3AED"/>
+  <text x="654" y="358" class="li">ctx.tools.guard() 拦截执行</text>
+  <circle cx="644" cy="378" r="2.4" fill="#7C3AED"/>
+  <text x="654" y="382" class="li">追踪来源、预设与估算 token</text>
+
+  <!-- Card 04: Model & Agent -->
+  <rect x="902" y="158" width="248" height="278" rx="18" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" filter="url(#cardShadow)"/>
+  <rect x="922" y="180" width="40" height="40" rx="12" fill="url(#gGreen)"/>
+  <g transform="translate(932 190)">
+    <path d="M3 4.5h14A1.5 1.5 0 0 1 18.5 6v7a1.5 1.5 0 0 1-1.5 1.5h-6.5L6.5 18v-3.5H3A1.5 1.5 0 0 1 1.5 13V6A1.5 1.5 0 0 1 3 4.5Z" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M6 8.5h8M6 11.5h5" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+  <text x="1130" y="196" text-anchor="end" class="num">04</text>
+  <text x="922" y="252" class="cardTitle">模型与 Agent</text>
+  <text x="922" y="271" class="cardSub">下一次请求与执行</text>
+  <line x1="922" y1="284" x2="1130" y2="284" stroke="#EEF2F7" stroke-width="1"/>
+  <circle cx="926" cy="306" r="2.4" fill="#059669"/>
+  <text x="936" y="310" class="li">下一次请求不再声明该工具</text>
+  <circle cx="926" cy="330" r="2.4" fill="#059669"/>
+  <text x="936" y="334" class="li">guidance 提示词指引一并隐藏</text>
+  <circle cx="926" cy="354" r="2.4" fill="#059669"/>
+  <text x="936" y="358" class="li">在途与 PTC 子调用被拦截</text>
+  <circle cx="926" cy="378" r="2.4" fill="#059669"/>
+  <text x="936" y="382" class="li">对所有 Agent 预设生效</text>
+
+  <!-- Three-layer band -->
+  <rect x="56" y="466" width="1088" height="100" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" filter="url(#cardShadow)"/>
+  <line x1="408" y1="486" x2="408" y2="546" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="760" y1="486" x2="760" y2="546" stroke="#E2E8F0" stroke-width="1"/>
+
+  <text x="80" y="495" class="bandTitle" fill="#1D4ED8">① 声明过滤</text>
+  <text x="80" y="519" class="bandLine">visible / getAll / get / getRegistration</text>
+  <text x="80" y="538" class="bandSub">不再返回，Schema 与 guidance 一起隐藏</text>
+
+  <text x="432" y="495" class="bandTitle" fill="#6D28D9">② 执行拦截</text>
+  <text x="432" y="519" class="bandLine">ctx.tools.guard() 同步拒绝调用</text>
+  <text x="432" y="538" class="bandSub">覆盖在途请求与 PTC run_code 子调用</text>
+
+  <text x="784" y="495" class="bandTitle" fill="#047857">③ 状态持久化</text>
+  <text x="784" y="519" class="bandLine">~/.dsh/tool-switch/state.json</text>
+  <text x="784" y="538" class="bandSub">原子写入，重启后保留并监听外部修改</text>
+
+  <text x="600" y="596" text-anchor="middle" class="foot">仅 owner Peer 可访问 API · 不注册任何修改开关的 Agent 工具 · 停用插件立即恢复全部工具</text>
+</svg>
