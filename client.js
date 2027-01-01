@@ -706,11 +706,16 @@ display: flex;
 align-items: center;
 justify-content: space-between;
 gap: 8px;
-flex-wrap: wrap;
+flex-wrap: nowrap;
+}
+.ts-hintRow .ts-metaActions {
+flex: none;
+flex-wrap: nowrap;
 }
 .ts-hintText {
 flex: 0 1 auto;
 min-width: 0;
+overflow-wrap: anywhere;
 }
 .ts-hintCount {
 flex: none;
@@ -1038,6 +1043,7 @@ color: var(--dsw-alias-label-secondary);
 .ts-stateLabel { display: none; }
 .ts-sourceBadge { max-width: 170px; }
 .ts-groupActions { margin-left: auto; }
+.ts-hintRow { flex-wrap: wrap; }
 }
 @media (pointer: coarse) {
 .ts-search { font-size: 16px; }
