@@ -2,6 +2,6 @@
   "meta": {
     "title": "Tool Switch",
     "description": "Toggle individual model tools from the sidebar — with source, category, and estimated token size; disabled tools stop being offered on the next request and are blocked from running.",
-    "detail": "docs/DETAIL.md"
+    "detail": "README.md"
   }
 }

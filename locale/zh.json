@@ -2,6 +2,6 @@
   "meta": {
     "title": "工具开关",
     "description": "在侧边栏单独开关每个模型工具——标注来源、分类与估算 token，关闭后下次请求即不再下发并拦截执行。",
-    "detail": "docs/DETAIL.zh.md"
+    "detail": "README.md"
   }
 }

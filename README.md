@@ -1,8 +1,6 @@
-<div align="center">
-
-<img src="icon.svg" width="72" height="72" alt="Tool Switch" />
-
 # Tool Switch · 工具开关
+
+![Tool Switch](icon.svg)
 
 **在 DSH 侧边栏里，单独开关模型可调用的每一个工具。**
 
@@ -13,9 +11,7 @@
 [![DSH](https://img.shields.io/badge/DSH-%E2%89%A5%200.4.0--rc.1-69C1FF)](https://github.com/deepseek-ai/deepseek-harness)
 [![平台](https://img.shields.io/badge/platform-web%20%2F%20desktop-4F46E5)](#)
 
-<img src="docs/screenshot.png" alt="工具开关面板实机截图" width="940" />
-
-</div>
+![工具开关面板实机截图](docs/screenshot.png)
 
 ---
 
